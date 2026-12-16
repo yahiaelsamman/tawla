@@ -223,11 +223,13 @@ pub fn make_player(spec: &str) -> Box<dyn Player + Send> {
         // hrule:<name>: the heuristic bot restricted to rule-obeying moves
         return Box::new(RulePlayer::for_heuristic(rule));
     }
-    if let Some(rest) = spec.strip_prefix("rule2:") {
-        // rule2:<name>:<net>: the 2-ply player restricted to rule-obeying moves
-        let (rule, path) = rest.split_once(':').expect("rule2:<name>:<net>");
-        let net = Arc::new(Net::load_infer(path).unwrap_or_else(|e| panic!("cannot load {}: {}", path, e)));
-        return Box::new(RulePlayer::for_search(rule, net));
+    for (prefix, depth) in [("rule2:", 2u8), ("rule3:", 3u8)] {
+        if let Some(rest) = spec.strip_prefix(prefix) {
+            // rule2:<name>:<net> / rule3:<name>:<net>: the 2-ply or 3-ply player restricted to rule-obeying moves
+            let (rule, path) = rest.split_once(':').expect("rule2:<name>:<net>");
+            let net = Arc::new(Net::load_infer(path).unwrap_or_else(|e| panic!("cannot load {}: {}", path, e)));
+            return Box::new(RulePlayer::for_search(rule, net, depth));
+        }
     }
     if let Some(rest) = spec.strip_prefix("rule:") {
         // rule:<name>:<net path>
@@ -332,7 +334,8 @@ fn made_points(s: &State) -> u32 {
 enum Base {
     Net(NetPlayer),
     Heuristic,
-    Search(Searcher),
+    /// search depth 2 or 3
+    Search(Searcher, u8),
 }
 
 /// A base player (the net, or the heuristic bot), restricted to moves that obey a rule
@@ -348,8 +351,8 @@ impl RulePlayer {
         RulePlayer { rule: rule.to_string(), base: Base::Net(NetPlayer::new(net)), decisions: 0, changed: 0 }
     }
     /// The 2-ply player restricted by a rule.
-    pub fn for_search(rule: &str, net: Arc<Net>) -> Self {
-        RulePlayer { rule: rule.to_string(), base: Base::Search(Searcher::new(net, 5, 0.2)), decisions: 0, changed: 0 }
+    pub fn for_search(rule: &str, net: Arc<Net>, depth: u8) -> Self {
+        RulePlayer { rule: rule.to_string(), base: Base::Search(Searcher::new(net, 5, 0.2), depth), decisions: 0, changed: 0 }
     }
     /// The heuristic bot restricted by a rule (for testing rules on a weaker player).
     pub fn for_heuristic(rule: &str) -> Self {
@@ -359,14 +362,14 @@ impl RulePlayer {
         match &mut self.base {
             Base::Net(n) => n.choose(s, moves, rng),
             Base::Heuristic => HeuristicPlayer.choose(s, moves, rng),
-            Base::Search(se) => se.choose2(moves).0,
+            Base::Search(se, d) => if *d >= 3 { se.choose3(moves, 3, 0.1).0 } else { se.choose2(moves).0 },
         }
     }
     fn value(&mut self, m: &Move) -> f32 {
         match &mut self.base {
             Base::Net(n) => if m.outcome > 0 { 10.0 * m.outcome as f32 } else { n.move_value(m) },
             Base::Heuristic => if m.outcome > 0 { 1000.0 * m.outcome as f32 } else { HeuristicPlayer::evaluate(&m.after) },
-            Base::Search(se) => if m.outcome > 0 { 10.0 * m.outcome as f32 } else { equity(se.out1(m)) },
+            Base::Search(se, _) => if m.outcome > 0 { 10.0 * m.outcome as f32 } else { equity(se.out1(m)) },
         }
     }
 }
@@ -384,10 +387,10 @@ impl Player for RulePlayer {
             return free;
         }
         self.changed += 1;
-        if let Base::Search(se) = &mut self.base {
-            // 2-ply choice among the rule-obeying moves (filtered at 1-ply like any 2-ply decision)
+        if let Base::Search(se, d) = &mut self.base {
+            // 2-ply or 3-ply choice among the rule-obeying moves (filtered at 1-ply like any search)
             let sub: Vec<Move> = allowed.iter().map(|&i| moves[i]).collect();
-            return allowed[se.choose2(&sub).0];
+            return allowed[if *d >= 3 { se.choose3(&sub, 3, 0.1).0 } else { se.choose2(&sub).0 }];
         }
         let mut best = (f32::NEG_INFINITY, allowed[0]);
         for &i in &allowed {

@@ -116,19 +116,29 @@ fn cmd_bench(m: &HashMap<String, String>) {
 /// Roll out positions with the net playing both sides. Returns (mean points for the
 /// player NOT on roll at `start`, i.e. the one who just moved, std error).
 fn rollout(net: &Arc<Net>, start: State, n: u64, seed: u64, threads: usize) -> (f64, f64, Tally) {
+    rollout_p(net, start, n, seed, threads, &None)
+}
+
+/// Like `rollout`, but both sides use the player `spec` (e.g. "ply2:nets/td-best.net") if given.
+fn rollout_p(net: &Arc<Net>, start: State, n: u64, seed: u64, threads: usize, spec: &Option<String>) -> (f64, f64, Tally) {
     let per = (n + threads as u64 - 1) / threads as u64;
     let handles: Vec<_> = (0..threads)
         .map(|t| {
             let net = net.clone();
+            let spec = spec.clone();
             std::thread::spawn(move || {
-                let mut p0 = NetPlayer::new(net.clone());
-                let mut p1 = NetPlayer::new(net);
+                let mk = |net: Arc<Net>| -> Box<dyn Player + Send> {
+                    match &spec { Some(sp) => play::make_player(sp), None => Box::new(NetPlayer::new(net)) }
+                };
+                let mut b0 = mk(net.clone());
+                let mut b1 = mk(net);
+                let (p0, p1) = (b0.as_mut(), b1.as_mut());
                 let mut rng = Rng::new(seed.wrapping_mul(31).wrapping_add(t as u64));
                 let mut gen = MoveGen::default();
                 let mut tally = Tally::new();
                 let (mut sum, mut sq) = (0f64, 0f64);
                 for _ in 0..per {
-                    let mut ps: [&mut dyn Player; 2] = [&mut p0, &mut p1];
+                    let mut ps: [&mut dyn Player; 2] = [&mut *p0, &mut *p1];
                     // player 0 = the one who just moved; player 1 is on roll.
                     let g = play_from(start, 1, &mut ps, &mut rng, &mut gen);
                     let v = if g.winner == 0 { g.points as f64 } else { -(g.points as f64) };
@@ -221,8 +231,9 @@ fn cmd_pinvalue(m: &HashMap<String, String>) {
     let net = Arc::new(Net::load_infer(m.get("net").expect("--net required")).unwrap());
     let n: u64 = get(m, "games", 4000);
     let threads: usize = get(m, "threads", 4);
+    let player = m.get("player").cloned(); // --player <spec>: play the rollouts with this player on both sides
     let base = State::initial();
-    let (b, bse, _) = rollout(&net, base, n, 77, threads);
+    let (b, bse, _) = rollout_p(&net, base, n, 77, threads, &player);
     println!("baseline (no pin, opponent on roll): {:+.3} ±{:.3}", b, bse);
     println!("pin_point\tpinned_side_equity\tse\tpinned_side_gain\tpinned_double_win%\tpinned_double_loss%");
     for p in 2..24usize {
@@ -232,7 +243,7 @@ fn cmd_pinvalue(m: &HashMap<String, String>) {
         s.op[24] -= 1;
         s.op[25 - p] += 1;
         s.mpin = 1 << p;
-        let (e, se, t) = rollout(&net, s, n, 100 + p as u64, threads);
+        let (e, se, t) = rollout_p(&net, s, n, 100 + p as u64, threads, &player);
         let g = t.games as f64;
         println!("{}\t{:+.3}\t{:.3}\t{:+.3}\t{:.1}\t{:.1}", p, e, se, e - b,
             100.0 * t.doubles[0] as f64 / g, 100.0 * t.doubles[1] as f64 / g);
@@ -890,6 +901,7 @@ fn cmd_evalset(m: &HashMap<String, String>) {
     let net = Arc::new(Net::load_infer(m.get("net").expect("--net required")).unwrap());
     let n: u64 = get(m, "games", 3000);
     let threads: usize = get(m, "threads", 4);
+    let player = m.get("player").cloned(); // --player <spec>: play the rollouts with this player on both sides
     println!("label\tequity_on_roll\tse\twin%\twin_double%\tlose_double%\tnet_1ply");
     let stdin = std::io::stdin();
     for (k, line) in stdin.lock().lines().enumerate() {
@@ -899,7 +911,7 @@ fn cmd_evalset(m: &HashMap<String, String>) {
         let parse = |s: &str| -> [u8; 25] { let v: Vec<u8> = s.split(',').map(|x| x.parse().unwrap()).collect(); v.try_into().unwrap() };
         let s = State { me: parse(f[0]), op: parse(f[1]), mpin: f[2].parse().unwrap(), opin: f[3].parse().unwrap() };
         // rollout() reports for the player who just moved; here that is the opponent.
-        let (mean, se, t) = rollout(&net, s, n, 7000 + k as u64, threads);
+        let (mean, se, t) = rollout_p(&net, s, n, 7000 + k as u64, threads, &player);
         let g = t.games as f64;
         let mut sc = Scratch::new(&net);
         let one = equity(net.eval(&s, &mut sc));
