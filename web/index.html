@@ -689,7 +689,7 @@ function botTurn() {
 function botPlay() {
   setStatus("Bot is thinking…");
   setTimeout(() => {
-    if (G.over || G.turn !== 1 || G.mode !== "play") return;
+    if (G.over || G.turn !== 1 || G.mode !== "play" || !G.dice) return;
     const d = G.dice;
     const best = rank(M.legalMoves(moverView(), d[0], d[1]))[0].move;
     const txt = stepsText(best.steps, 1);
@@ -891,7 +891,18 @@ $("editBtn").onclick = startEdit;
 $("edDoneBtn").onclick = finishEdit;
 $("edStartBtn").onclick = () => { G.pos = M.initial(); render(); };
 $("edClearBtn").onclick = () => { const e = new Array(25).fill(0); e[0] = 15; G.pos = { me: e.slice(), op: e.slice(), mpin: 0, opin: 0 }; render(); };
-$("newBoardBtn").onclick = () => { if (!G.hist.length || confirm("Start a new game on the analysis board? The current record will be cleared.")) { $("reviewSummary").hidden = true; newBoard(); } };
+// New game asks for a second tap when there is a record to lose (no browser dialogs: some hosts block them).
+let ARMED = null;
+$("newBoardBtn").onclick = () => {
+  const b = $("newBoardBtn");
+  if (G.hist.length && !ARMED) {
+    b.textContent = "Tap again to clear the game";
+    ARMED = setTimeout(() => { ARMED = null; b.textContent = "New game"; }, 4000);
+    return;
+  }
+  clearTimeout(ARMED); ARMED = null; b.textContent = "New game";
+  $("reviewSummary").hidden = true; newBoard();
+};
 
 // ---------------------------------------------------------------- save / load
 // Game text: one move per line, "<side> <d1>-<d2>: <steps>", steps in ivory's point numbers
@@ -1012,7 +1023,7 @@ function switchMode(mode) {
   BEST.key = null;
   setStatus(mode === "play" ? (G.turn === 0 ? "Your turn." : "Bot's turn.") : (G.over ? "Game over." : `${sideName(G.turn)} to move${G.dice ? "" : ": enter the dice"}.`));
   render();
-  if (mode === "play" && G.turn === 1 && !G.over && !G.dice) botTurn();
+  if (mode === "play" && G.turn === 1 && !G.over) { if (G.dice) botPlay(); else botTurn(); }
 }
 $("tabPlay").onclick = () => switchMode("play");
 $("tabAnalyze").onclick = () => switchMode("analysis");

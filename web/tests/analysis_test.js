@@ -10,7 +10,7 @@ const fail = (m) => { console.error("FAIL:", m); process.exitCode = 1; };
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(e.stack || e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("dialog", (d) => d.accept());
   await page.goto("file://" + path.resolve(__dirname, "../index.html"));
