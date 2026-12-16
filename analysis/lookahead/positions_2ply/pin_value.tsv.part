@@ -1,0 +1,8 @@
+baseline (no pin, opponent on roll): -0.151 ±0.047
+pin_point	pinned_side_equity	se	pinned_side_gain	pinned_double_win%	pinned_double_loss%
+2	-1.775	0.024	-1.624	2.0	88.1
+3	-1.336	0.039	-1.185	7.2	68.6
+4	-1.222	0.041	-1.071	7.5	64.9
+5	-1.077	0.045	-0.926	10.3	62.2
+6	-1.161	0.042	-1.010	7.7	63.8
+7	-1.141	0.043	-0.990	9.1	62.8

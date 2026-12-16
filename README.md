@@ -5,7 +5,9 @@ Mahbusa is the tawla game where you trap ("pin") your opponent's checkers instea
 What's here:
 
 - [The strategy guide](guide/STRATEGY_GUIDE.md). Each claim says where it comes from: the Palamedes research, expert advice, plain dice maths, or our own bot.
-- [A board you can play in the browser](web/index.html) against the bot. Download the repo and open `web/index.html`; there's nothing to install. It also tells you after each move whether the bot would have played differently.
+- [A board in the browser](web/index.html). Download the repo and open `web/index.html`; there's nothing to install.
+  - **Play the bot.** It looks one or two rolls ahead and tells you after each move whether it would have played differently. You can roll the dice or type in your own (for example from a real game).
+  - **Analyze.** Move both sides yourself to follow a real game or try ideas. Type in the dice and it lists the best moves. Set up any position with the editor. Afterwards, "Review game" rates every move of both sides and shows the better move where there was one. Games can be saved and loaded as text.
 - [How the results were produced](docs/METHODS.md), including what could still be wrong with them.
 
 ## The short version

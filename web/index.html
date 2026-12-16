@@ -81,6 +81,29 @@ details ul { padding-inline-start: 1.1em; margin: 6px 0 0; display: grid; gap: 4
 .banner div { background: rgba(27,18,12,.92); border: 1px solid var(--brass); border-radius: 10px; padding: 16px 22px; text-align: center; pointer-events: auto; max-width: 80%; }
 .banner h2 { font-family: var(--display); color: var(--brass); margin: 0 0 4px; font-size: 1.6rem; }
 .banner p { margin: 0 0 10px; }
+.tabs { display: flex; gap: 6px; }
+.tab { flex: 1; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(201,162,90,.6); }
+.tab.on { background: var(--brass); color: var(--ground); box-shadow: none; }
+.pad { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pad button { width: 38px; padding: 7px 0; font-family: var(--mono); }
+.pad .ghost { width: auto; padding: 7px 10px; font-family: var(--body); }
+.pad-sel { font-family: var(--mono); color: var(--brass); min-width: 3.2em; }
+ol.mvlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+ol.mvlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: .9rem; }
+ol.mvlist button { text-align: left; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(201,162,90,.35); padding: 4px 8px; font: 500 .88rem var(--mono); }
+ol.mvlist li:first-child button { box-shadow: inset 0 0 0 1px var(--brass); }
+ol.mvlist .eq { font-family: var(--mono); font-size: .85rem; }
+ol.mvlist .diff { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 4.2em; text-align: right; }
+ol#log li.cur { outline: 1px solid var(--brass); outline-offset: 1px; border-radius: 3px; }
+ol#log.nav li { cursor: pointer; }
+ol#log li .note { display: block; font-size: .82rem; color: var(--muted); }
+ol#log li .ok { color: var(--good); font-size: .82rem; }
+ol#log.nav { max-height: 320px; }
+.edit-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: .92rem; }
+.summary { font-size: .9rem; }
+textarea { width: 100%; min-height: 220px; box-sizing: border-box; font: 500 .85rem var(--mono); background: var(--walnut-deep); color: var(--ink); border: 1px solid rgba(201,162,90,.5); border-radius: 6px; padding: 8px; }
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; z-index: 5; }
+.sheet > div { background: var(--ground); border: 1px solid var(--brass); border-radius: 10px; padding: 16px; width: min(640px, 100%); display: grid; gap: 10px; }
 @media (prefers-reduced-motion: no-preference) {
   .die.roll { animation: tumble .35s ease-out; }
   @keyframes tumble { from { transform: rotate(-25deg) scale(.8); } to { transform: none; } }
@@ -92,16 +115,20 @@ details ul { padding-inline-start: 1.1em; margin: 6px 0 0; display: grid; gap: 4
 <div class="wrap">
   <header>
     <h1>Mahbusa <span class="ar">محبوسة</span></h1>
-    <p>Egyptian pinning tawla against a self-taught bot (2M training games). You play ivory, from 24 down to 1.</p>
+    <p>Egyptian pinning tawla. Play the bot, or set up any position or real game and ask for the best move.</p>
   </header>
 
   <div class="board-box">
     <svg id="board" viewBox="0 0 1000 720" role="img" aria-label="Tawla board"></svg>
-    <div class="banner" id="banner" hidden><div><h2 id="bannerTitle"></h2><p id="bannerText"></p><button id="bannerBtn" type="button"></button></div></div>
+    <div class="banner" id="banner" hidden><div><h2 id="bannerTitle"></h2><p id="bannerText"></p><div class="btns" style="justify-content:center"><button id="bannerBtn" type="button"></button><button id="bannerBtn2" type="button" class="ghost">Review game</button></div></div></div>
   </div>
 
   <aside class="panel">
-    <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tabPlay" class="tab on" type="button">Play the bot</button>
+      <button id="tabAnalyze" class="tab" type="button">Analyze</button>
+    </div>
+    <div class="card" data-mode="play">
       <div class="score">
         <div class="side"><small>You · ivory</small><b id="scoreMe">0</b></div>
         <div class="side" style="text-align:center"><small>first to</small><b id="target" style="font-size:1.2rem">3</b></div>
@@ -109,34 +136,75 @@ details ul { padding-inline-start: 1.1em; margin: 6px 0 0; display: grid; gap: 4
       </div>
     </div>
     <div class="card">
+      <div class="label" id="toMove" data-mode="analysis">Ivory to move</div>
       <div class="dice-row"><div id="dice" style="display:flex;gap:8px"></div><span class="call" id="call"></span></div>
       <div id="status">Loading…</div>
+      <div class="pad" id="pad" hidden>
+        <span>Dice</span>
+        <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+        <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+        <span class="pad-sel" id="padSel"></span>
+      </div>
       <div class="btns">
         <button id="rollBtn" type="button">Roll</button>
         <button id="playBtn" type="button">Play move</button>
         <button id="undoBtn" type="button" class="ghost">Undo</button>
-        <button id="hintBtn" type="button" class="ghost">Hint</button>
+        <button id="hintBtn" type="button" class="ghost" data-mode="play">Hint</button>
+        <button id="botMoveBtn" type="button" class="ghost" data-mode="analysis">Bot move</button>
       </div>
     </div>
+    <div class="card" data-mode="analysis">
+      <div class="label">Best moves</div>
+      <div id="bestInfo" class="summary">Set the dice to see the best moves.</div>
+      <ol class="mvlist" id="bestList"></ol>
+    </div>
     <div class="card">
-      <div class="label">Your chances (bot's estimate, before the next roll)</div>
+      <div class="label" id="meterLabel">Your chances (bot's estimate, before the next roll)</div>
       <div class="meter" aria-hidden="true"><span class="w2" id="mW2"></span><span class="w1" id="mW1"></span><span class="l1" id="mL1"></span><span class="l2" id="mL2"></span></div>
       <div class="meter-legend"><span id="lgWin">win –</span><span id="lgMars">mars –</span><span id="lgLoseMars">lose mars –</span></div>
     </div>
     <div class="card coach">
-      <div class="label">Coach</div>
+      <div class="label" id="coachLabel">Coach</div>
       <div id="coach">After each of your moves the bot rates it and shows its own choice.</div>
     </div>
     <div class="card">
       <div class="label">Moves</div>
       <ol id="log"></ol>
+      <div id="reviewSummary" class="summary" hidden></div>
+      <div class="btns">
+        <button id="backBtn" type="button" class="ghost" data-mode="analysis" aria-label="Back one move">◀ Back</button>
+        <button id="fwdBtn" type="button" class="ghost" data-mode="analysis" aria-label="Forward one move">Forward ▶</button>
+        <button id="reviewBtn" type="button" class="ghost">Review game</button>
+        <button id="exportBtn" type="button" class="ghost">Save / load</button>
+      </div>
+    </div>
+    <div class="card" data-mode="analysis">
+      <div class="btns"><button id="editBtn" type="button" class="ghost">Edit position</button><button id="newBoardBtn" type="button" class="ghost">New game</button></div>
+      <div id="editPanel" hidden>
+        <div class="edit-row">
+          <label><input type="radio" name="brush" value="me" checked> Add ivory</label>
+          <label><input type="radio" name="brush" value="op"> Add ebony</label>
+          <label><input type="radio" name="brush" value="erase"> Remove</label>
+        </div>
+        <div class="edit-row">
+          <label><input type="radio" name="edTurn" value="0" checked> Ivory to move</label>
+          <label><input type="radio" name="edTurn" value="1"> Ebony to move</label>
+        </div>
+        <p class="summary" style="margin:0">Click a point to add or remove a checker. To make a pin, place the lone checker first, then the other colour on top. Checkers not on the board count as borne off.</p>
+        <div class="btns">
+          <button id="edStartBtn" type="button" class="ghost">Starting position</button>
+          <button id="edClearBtn" type="button" class="ghost">Empty board</button>
+          <button id="edDoneBtn" type="button">Done</button>
+        </div>
+      </div>
     </div>
     <div class="card">
       <div class="opts">
-        <label>Match to <select id="matchLen"><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
-        <label><input type="checkbox" id="coachOn" checked> Coach</label>
-        <label>Bot <select id="botLevel"><option value="3">3-ply (strongest, can take a few seconds)</option><option value="2" selected>2-ply (looks ahead)</option><option value="1">1-ply (fastest)</option></select></label>
-        <button id="newBtn" type="button" class="ghost">New match</button>
+        <label data-mode="play">Match to <select id="matchLen"><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
+        <label data-mode="play"><input type="checkbox" id="coachOn" checked> Coach</label>
+        <label data-mode="play"><input type="checkbox" id="manualDice"> Enter dice myself</label>
+        <label><span id="levelLabel">Bot</span> <select id="botLevel"><option value="3">3-ply (strongest, can take a few seconds)</option><option value="2" selected>2-ply (looks ahead)</option><option value="1">1-ply (fastest)</option></select></label>
+        <button id="newBtn" type="button" class="ghost" data-mode="play">New match</button>
       </div>
       <details>
         <summary>Rules in brief</summary>
@@ -148,8 +216,31 @@ details ul { padding-inline-start: 1.1em; margin: 6px 0 0; display: grid; gap: 4
           <li>Use both dice if you can; doubles play four times. The winner of a game starts the next one.</li>
         </ul>
       </details>
+      <details data-mode="analysis">
+        <summary>How to use Analyze</summary>
+        <ul>
+          <li>You move both sides. Ivory always moves from 24 down to 1, ebony from 1 up to 24; point numbers are ivory's.</li>
+          <li>Enter the dice with the number pad (two taps) or press Roll. Best moves lists the bot's top choices for those dice; click one to play it.</li>
+          <li>Following a real game: enter each roll and play the move that was actually made. Afterwards, Review game rates every move.</li>
+          <li>Click a move in the list to go back to the position before it and try something else. Playing a different move there replaces the rest of the game.</li>
+          <li>Save / load copies the game as text (the same format as the move list) or loads one back.</li>
+        </ul>
+      </details>
     </div>
   </aside>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div>
+    <div class="label">Save or load a game</div>
+    <p class="summary" style="margin:0">Copy this text to keep the game. To load one, paste a game here (this format, one move per line) or a position code, then press Load.</p>
+    <textarea id="sheetText" spellcheck="false"></textarea>
+    <div class="btns">
+      <button id="sheetLoad" type="button">Load</button>
+      <button id="sheetCopy" type="button" class="ghost">Copy</button>
+      <button id="sheetClose" type="button" class="ghost">Close</button>
+    </div>
+    <div id="sheetMsg" class="summary"></div>
+  </div>
 </div>
 
 <script src="engine.js"></script>
@@ -165,15 +256,28 @@ const NS = "http://www.w3.org/2000/svg";
 const NAMES = ["", "yak", "do", "se", "gahar", "besh", "shesh"];
 const DOUBLES = ["", "hab yak", "dobara", "do se", "dorgy", "dabash", "dosh"];
 const callName = (a, b) => a === b ? DOUBLES[a] : `${NAMES[Math.max(a, b)]} ${NAMES[Math.min(a, b)]}`;
+const rnd = () => 1 + Math.floor(Math.random() * 6);
+const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // ---------------------------------------------------------------- state
-// pos is always from the human's point of view (me = human, ivory).
+// pos is always from ivory's point of view (side 0 = ivory = "you" in play mode; side 1 = ebony = the bot).
+// In play mode the user moves ivory and the bot moves ebony. In analysis mode the user moves both.
+// hist records every move: { pos (before, ivory view), turn, dice, steps (mover's numbering), after, outcome, text, review }.
+// cursor = number of recorded moves applied to reach the current position.
 let G = null;
-function freshGame(starter, score, target) {
-  return { pos: M.initial(), turn: starter, dice: null, paths: [], partial: [], selected: null,
-           score: score || [0, 0], target: target || 3, over: false, log: [], lastBot: null, hint: null, coach: null };
+const STATES = { play: null, analysis: null };
+function freshGame(mode, starter, score, target) {
+  return { mode, pos: M.initial(), turn: starter, dice: null, paths: [], partial: [], selected: null,
+           score: score || [0, 0], target: target || 3, over: false, log: [], hist: [], cursor: 0,
+           lastMove: null, hint: null, coach: null, editing: false };
 }
-const rnd = () => 1 + Math.floor(Math.random() * 6);
+const sideName = (t) => G.mode === "play" ? (t === 0 ? "You" : "Bot") : (t === 0 ? "Ivory" : "Ebony");
+// Points: the board shows ivory's numbering. The mover's numbering is the same for ivory, mirrored for ebony.
+const toScreen = (q, t) => (t === 0 || q === 0 ? q : 25 - q);
+const moverView = () => (G.turn === 0 ? G.pos : M.flip(G.pos));
+const toIvory = (s, t) => (t === 0 ? s : M.flip(s));
+const stepsText = (steps, t) => steps.length ? steps.map(([a, b]) => `${toScreen(a, t)}/${b === 0 ? "off" : toScreen(b, t)}`).join(" ") : "(no move)";
+const userMoves = () => !G.over && !G.editing && (G.mode === "analysis" || G.turn === 0);
 
 // ---------------------------------------------------------------- board geometry
 const W = 62, R = 27, X0 = 36, BAR = 44, Y_TOP = 40, Y_BOT = 680, STACK_H = 292;
@@ -188,6 +292,7 @@ function el(tag, attrs, parent) {
   return e;
 }
 const svg = $("board");
+let dyn, hits;
 function drawStatic() {
   svg.innerHTML = "";
   const defs = el("defs", {}, svg);
@@ -203,20 +308,16 @@ function drawStatic() {
   el("stop", { offset: 0, "stop-color": "#e6dcc6" }, pearl); el("stop", { offset: .5, "stop-color": "#f6f0e2" }, pearl); el("stop", { offset: 1, "stop-color": "#d9ccb1" }, pearl);
 
   el("rect", { x: 0, y: 0, width: 1000, height: 720, rx: 14, fill: "url(#wood)" }, svg);
-  // inlay border: a thin pearl line with a brass hairline
   el("rect", { x: 10, y: 10, width: 980, height: 700, rx: 10, fill: "none", stroke: "#c9a25a", "stroke-width": 1.5, opacity: .7 }, svg);
   for (const half of [0, 1]) {
     const x = X0 + half * (6 * W + BAR);
     el("rect", { x, y: Y_TOP - 10, width: 6 * W, height: Y_BOT - Y_TOP + 20, fill: "url(#field)" }, svg);
   }
   el("rect", { x: X0 + 6 * W, y: Y_TOP - 10, width: BAR, height: Y_BOT - Y_TOP + 20, fill: "#3a200f" }, svg);
-  // inlaid diamond on the bar
   const bx = X0 + 6 * W + BAR / 2, by = 360;
   el("path", { d: `M${bx} ${by - 26} L${bx + 12} ${by} L${bx} ${by + 26} L${bx - 12} ${by} Z`, fill: "url(#pearl)", opacity: .85 }, svg);
-  // tray
   el("rect", { x: TRAY_X, y: Y_TOP - 10, width: TRAY_W, height: Y_BOT - Y_TOP + 20, rx: 6, fill: "#3a200f" }, svg);
   el("line", { x1: TRAY_X + 8, x2: TRAY_X + TRAY_W - 8, y1: 360, y2: 360, stroke: "#c9a25a", opacity: .5 }, svg);
-  // points
   for (let p = 1; p <= 24; p++) {
     const { cx, top } = pointGeom(p);
     const baseY = top ? Y_TOP - 10 : Y_BOT + 10, tipY = top ? Y_TOP + 270 : Y_BOT - 270;
@@ -227,7 +328,6 @@ function drawStatic() {
                            "font-size": 15, fill: "#d9c39a", opacity: .85 }, svg);
     t.textContent = p;
   }
-  // click targets (above everything drawn later via layer ordering)
   dyn = el("g", {}, svg);
   hits = el("g", {}, svg);
   for (let p = 1; p <= 24; p++) {
@@ -235,10 +335,12 @@ function drawStatic() {
     const r = el("rect", { x: cx - W / 2, y: top ? Y_TOP - 10 : 360, width: W, height: 320, fill: "transparent", style: "cursor:pointer" }, hits);
     r.addEventListener("click", () => onPoint(p));
   }
-  const tray = el("rect", { x: TRAY_X, y: 360, width: TRAY_W, height: 330, fill: "transparent", style: "cursor:pointer" }, hits);
-  tray.addEventListener("click", () => onPoint(0));
+  // the tray: bottom half for ivory bearing off, top half for ebony
+  for (const y of [Y_TOP - 10, 360]) {
+    const tray = el("rect", { x: TRAY_X, y, width: TRAY_W, height: 330, fill: "transparent", style: "cursor:pointer" }, hits);
+    tray.addEventListener("click", () => onPoint(0));
+  }
 }
-let dyn, hits;
 
 function checker(cx, cy, kind, parent, extra = {}) {
   const g = el("g", {}, parent);
@@ -247,7 +349,6 @@ function checker(cx, cy, kind, parent, extra = {}) {
   el("circle", { cx, cy, r: R - 8, fill: "none", stroke: kind === "me" ? "#b8a47c" : "#6b4a2e", "stroke-width": 1.2 }, g);
   return g;
 }
-
 function stackYs(n, top) {
   const step = n <= 5 ? 2 * R : Math.min(2 * R, (STACK_H - 2 * R) / (n - 1));
   const ys = [];
@@ -259,10 +360,11 @@ function render() {
   dyn.innerHTML = "";
   const s = G.pos;
   const srcs = new Set(), dests = new Map();
-  if (G.turn === 0 && G.dice && !G.over) {
-    for (const st of nextSteps()) srcs.add(st[0]);
-    if (G.selected != null) for (const st of nextSteps()) if (st[0] === G.selected) dests.set(st[1], st);
+  if (userMoves() && G.dice) {
+    for (const st of nextSteps()) srcs.add(toScreen(st[0], G.turn));
+    if (G.selected != null) for (const st of nextSteps()) if (st[0] === G.selected) dests.set(toScreen(st[1], G.turn), st);
   }
+  const sel = G.selected != null ? toScreen(G.selected, G.turn) : null;
   for (let p = 1; p <= 24; p++) {
     const { cx, top } = pointGeom(p);
     const mine = s.me[p], theirs = s.op[25 - p];
@@ -274,9 +376,7 @@ function render() {
     seq.forEach((k, i) => {
       const kind = k.startsWith("me") ? "me" : "op";
       const g = checker(cx, ys[i], kind, dyn);
-      if (k.endsWith("pinned")) {
-        el("circle", { cx, cy: ys[i], r: R + 3, fill: "none", stroke: "#e07a5f", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, g);
-      }
+      if (k.endsWith("pinned")) el("circle", { cx, cy: ys[i], r: R + 3, fill: "none", stroke: "#e07a5f", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, g);
     });
     if (seq.length > 5) {
       const t = el("text", { x: cx, y: ys[seq.length - 1] + 5, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace", "font-size": 16, "font-weight": 600,
@@ -284,30 +384,29 @@ function render() {
       t.textContent = seq.length;
     }
     if (srcs.has(p)) {
-      const y = top ? Y_TOP + R + Math.min(seq.length - 1, 4) * 2 * R : Y_BOT - R - Math.min(seq.length - 1, 4) * 2 * R;
       const lastY = ys[ys.length - 1];
-      el("circle", { cx, cy: lastY ?? y, r: R + 4, fill: "none", stroke: G.selected === p ? "#f6f0e2" : "#c9a25a",
-                     "stroke-width": G.selected === p ? 4 : 2.5 }, dyn);
+      el("circle", { cx, cy: lastY, r: R + 4, fill: "none", stroke: sel === p ? "#f6f0e2" : "#c9a25a", "stroke-width": sel === p ? 4 : 2.5 }, dyn);
     }
     if (dests.has(p)) {
       const ty = top ? Y_TOP + R + Math.min(seq.length, 5) * 2 * R : Y_BOT - R - Math.min(seq.length, 5) * 2 * R;
       el("circle", { cx, cy: Math.max(Y_TOP + R, Math.min(Y_BOT - R, ty)), r: R - 4, fill: "#c9a25a", opacity: .55, "pointer-events": "none" }, dyn);
     }
-    if (G.lastBot && (G.lastBot.from.has(p) || G.lastBot.to.has(p))) {
+    if (G.lastMove && (G.lastMove.from.includes(p) || G.lastMove.to.includes(p))) {
       const baseY = top ? Y_TOP - 10 : Y_BOT + 10;
-      el("rect", { x: cx - W / 2 + 4, y: top ? baseY : baseY - 6, width: W - 8, height: 6, rx: 3,
-                   fill: G.lastBot.to.has(p) ? "#c9a25a" : "#8a6a3a" }, dyn);
+      el("rect", { x: cx - W / 2 + 4, y: top ? baseY : baseY - 6, width: W - 8, height: 6, rx: 3, fill: G.lastMove.to.includes(p) ? "#c9a25a" : "#8a6a3a" }, dyn);
     }
   }
-  // borne-off trays: bot (top), you (bottom)
   for (const [n, top, kind] of [[s.op[0], true, "op"], [s.me[0], false, "me"]]) {
     for (let i = 0; i < n; i++) {
       const y = top ? Y_TOP + 4 + i * 18 : Y_BOT - 16 - i * 18;
-      el("rect", { x: TRAY_X + 14, y, width: TRAY_W - 28, height: 13, rx: 4, fill: kind === "me" ? "url(#ivory)" : "url(#ebony)",
-                   stroke: kind === "me" ? "#9a8155" : "#c9a25a" }, dyn);
+      el("rect", { x: TRAY_X + 14, y, width: TRAY_W - 28, height: 13, rx: 4, fill: kind === "me" ? "url(#ivory)" : "url(#ebony)", stroke: kind === "me" ? "#9a8155" : "#c9a25a" }, dyn);
     }
   }
-  if (dests.has(0)) el("rect", { x: TRAY_X + 4, y: 366, width: TRAY_W - 8, height: 318, rx: 6, fill: "#c9a25a", opacity: .25, "pointer-events": "none" }, dyn);
+  if (dests.has(0)) {
+    const top = G.turn === 1;
+    el("rect", { x: TRAY_X + 4, y: top ? Y_TOP - 4 : 366, width: TRAY_W - 8, height: 318, rx: 6, fill: "#c9a25a", opacity: .25, "pointer-events": "none" }, dyn);
+  }
+  if (G.editing) el("rect", { x: 3, y: 3, width: 994, height: 714, rx: 14, fill: "none", stroke: "#e2b04a", "stroke-width": 5, "stroke-dasharray": "14 8", "pointer-events": "none" }, dyn);
   renderPanel();
 }
 
@@ -320,34 +419,36 @@ function dieEl(v, bot, used) {
   d.setAttribute("aria-label", `die showing ${v}`);
   return d;
 }
+const manualDice = () => G.mode === "analysis" || $("manualDice").checked;
+const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 function renderPanel() {
-  $("scoreMe").textContent = G.score[0];
-  $("scoreBot").textContent = G.score[1];
-  $("target").textContent = G.target;
+  const play = G.mode === "play";
+  for (const e of document.querySelectorAll("[data-mode]")) e.hidden = e.dataset.mode !== G.mode;
+  $("tabPlay").classList.toggle("on", play); $("tabAnalyze").classList.toggle("on", !play);
+  $("scoreMe").textContent = G.score[0]; $("scoreBot").textContent = G.score[1]; $("target").textContent = G.target;
+  $("toMove").textContent = G.over ? "Game over" : `${sideName(G.turn)} to move`;
   const dice = $("dice");
   dice.innerHTML = "";
   if (G.dice) {
     const [a, b] = G.dice;
-    const usedDice = G.partial.map((s) => s[2]);
-    const list = a === b ? [a, a, a, a] : [a, b];
-    const remaining = usedDice.slice();
-    for (const v of list) {
+    const remaining = G.partial.map((st) => st[2]);
+    for (const v of (a === b ? [a, a, a, a] : [a, b])) {
       const i = remaining.indexOf(v);
-      const used = G.turn === 0 && i >= 0;
+      const used = userMoves() && i >= 0;
       if (used) remaining.splice(i, 1);
       dice.appendChild(dieEl(v, G.turn === 1, used));
     }
     $("call").textContent = callName(a, b) + (a === b ? "!" : "");
   } else $("call").textContent = "";
-  const myTurn = G.turn === 0 && !G.over;
-  $("rollBtn").disabled = !(myTurn && !G.dice);
-  $("playBtn").disabled = !(myTurn && G.dice && completePath());
-  $("undoBtn").disabled = !(myTurn && G.partial.length);
-  $("hintBtn").disabled = !(myTurn && G.dice && G.paths.length);
-  // meter: human's chances
-  // The meter always uses the real position. While a move is half played, G.pos is temporarily the
-  // half-played position (see the render wrapper below); evaluating that would credit the player
-  // with an extra roll, so METER_POS holds the position as it stood before the move.
+  const canRoll = !G.over && !G.editing && !G.dice && (G.mode === "analysis" || G.turn === 0 || (manualDice() && G.turn === 1));
+  $("rollBtn").disabled = !canRoll || (play && G.turn === 1);
+  $("pad").hidden = !(canRoll && manualDice());
+  $("padSel").textContent = PAD.length ? `${PAD[0]}-…` : "";
+  $("playBtn").disabled = !(userMoves() && G.dice && completePath());
+  $("undoBtn").disabled = !(userMoves() && G.partial.length);
+  $("hintBtn").disabled = !(userMoves() && G.dice && G.paths.length);
+  $("botMoveBtn").disabled = !(userMoves() && G.dice && G.paths.length);
+  // meter: ivory's chances ("you" in play mode), always for the real position (see METER_POS)
   const mp = METER_POS || G.pos;
   let o = G.turn === 0 ? M.evaluate(NET, mp) : (() => { const b = M.evaluate(NET, M.flip(mp)); return [1 - b[0], b[2], b[1]]; })();
   if (G.over) o = G.winner === 0 ? [1, G.lastPoints === 2 ? 1 : 0, 0] : [0, 0, G.lastPoints === 2 ? 1 : 0];
@@ -356,20 +457,89 @@ function renderPanel() {
   $("mW2").style.width = pct(wd); $("mW1").style.width = pct(Math.max(0, w - wd));
   $("mL1").style.width = pct(Math.max(0, 1 - w - ld)); $("mL2").style.width = pct(ld);
   $("lgWin").textContent = `win ${pct(w)}`; $("lgMars").textContent = `mars ${pct(wd)}`; $("lgLoseMars").textContent = `lose mars ${pct(ld)}`;
-  // coach
+  $("meterLabel").textContent = play ? "Your chances (bot's estimate, before the next roll)" : "Ivory's chances (before the next roll)";
+  $("levelLabel").textContent = play ? "Bot" : "Depth";
+  $("coachLabel").textContent = play ? "Coach" : "Notes";
   const c = $("coach");
   if (G.hint) c.innerHTML = `Hint: the bot would play <span class="mono">${G.hint}</span>.`;
-  else if (!$("coachOn").checked) c.textContent = "Coach is off.";
+  else if (play && !$("coachOn").checked) c.textContent = "Coach is off.";
   else if (G.coach) c.innerHTML = G.coach;
+  else c.textContent = play ? "After each of your moves the bot rates it and shows its own choice." : "Notes on the selected move appear here.";
+  renderLog();
+  renderBest();
+  $("backBtn").disabled = G.editing || G.cursor === 0;
+  $("fwdBtn").disabled = G.editing || G.cursor >= G.hist.length;
+  $("reviewBtn").disabled = G.editing || !G.hist.some((h) => h.steps.length) || REVIEWING;
+  $("editBtn").textContent = G.editing ? "Editing…" : "Edit position";
+  $("editBtn").disabled = G.editing;
+  $("editPanel").hidden = !G.editing;
+}
+function renderLog() {
   const log = $("log");
-  log.innerHTML = G.log.map((l) => `<li class="${l.me ? "me" : ""}">${l.text}</li>`).join("");
-  log.scrollTop = log.scrollHeight;
+  if (G.mode === "play" && !G.hist.length && !G.log.length) { log.innerHTML = ""; return; }
+  const items = (G.mode === "play" ? G.log.map((l) => ({ text: l.text, me: l.me })) : []);
+  if (G.mode === "analysis") {
+    G.hist.forEach((h, i) => items.push({ text: h.text, me: h.turn === 0, i, review: h.review }));
+  } else {
+    // play mode: attach reviews to the matching log lines (same text, in order)
+    let j = 0;
+    for (const it of items) { if (j < G.hist.length && it.text === G.hist[j].text) { it.review = G.hist[j].review; j++; } }
+  }
+  log.className = G.mode === "analysis" ? "nav" : "";
+  log.innerHTML = items.map((it) => {
+    const r = it.review;
+    // best and good moves get a small tick; inaccuracies and worse get a chip and the better move
+    const note = !r || r.skip ? "" : (r.cls === "best" || r.cls === "good")
+      ? ` <span class="ok" title="${r.word}${r.loss > 0.015 ? `: ${r.loss.toFixed(2)} below the best` : ""}">✓${r.cls === "good" ? " good" : ""}</span>`
+      : `<span class="note"><span class="chip ${r.cls}">${r.word}</span>best ${esc(r.best)} (−${r.loss.toFixed(2)})</span>`;
+    const cur = G.mode === "analysis" && it.i === G.cursor - 1 ? " cur" : "";
+    return `<li class="${it.me ? "me" : ""}${cur}"${it.i !== undefined ? ` data-i="${it.i}"` : ""}>${esc(it.text)}${note}</li>`;
+  }).join("");
+  const cur = log.querySelector(".cur");
+  if (cur) cur.scrollIntoView({ block: "nearest" }); else log.scrollTop = log.scrollHeight;
 }
 function setStatus(t) { $("status").textContent = t; }
 
-// ---------------------------------------------------------------- human move input
+// ---------------------------------------------------------------- best moves (analysis mode)
+let BEST = { key: null, list: null, busy: false };
+function level() { return +$("botLevel").value; }
+function rank(moves) { const l = level(); return l === 3 ? M.rankMoves3(NET, moves) : l === 2 ? M.rankMoves2(NET, moves) : M.rankMoves(NET, moves); }
+const depthOf = (x) => x.depth || (x.value1 !== undefined ? 2 : 1);
+function renderBest() {
+  if (G.mode !== "analysis") return;
+  const list = $("bestList"), info = $("bestInfo");
+  if (G.editing || G.over || !G.dice) { list.innerHTML = ""; info.textContent = G.editing ? "Finish editing to analyse." : G.over ? "" : "Set the dice to see the best moves."; return; }
+  if (!G.paths.length) { list.innerHTML = ""; info.textContent = "No legal move with these dice."; return; }
+  const key = `${M.keyOf(moverView())}|${G.pos.op.join(",")}|${G.pos.opin}|${G.turn}|${G.dice}|${level()}`;
+  if (BEST.key !== key) {
+    BEST = { key, list: null, busy: true };
+    info.textContent = "Thinking…"; list.innerHTML = "";
+    setTimeout(() => {
+      if (BEST.key !== key) return;
+      const view = moverView();
+      BEST.list = rank(M.legalMoves(view, G.dice[0], G.dice[1])).slice(0, 8);
+      BEST.busy = false;
+      renderPanel();
+    }, 30);
+    return;
+  }
+  if (!BEST.list) return;
+  const best = BEST.list[0];
+  info.textContent = `${sideName(G.turn)} ${G.dice.join("-")}: ${M.legalMoves(moverView(), G.dice[0], G.dice[1]).length} different moves. Equity = expected points for ${sideName(G.turn).toLowerCase()}.`;
+  list.innerHTML = BEST.list.map((x, i) => {
+    const v = x.move.outcome > 0 ? `wins ${x.move.outcome}` : `${x.value >= 0 ? "+" : ""}${x.value.toFixed(3)}`;
+    const diff = i === 0 ? `${depthOf(x)}-ply` : (x.move.outcome > 0 || best.move.outcome > 0 ? "" : `−${(best.value - x.value).toFixed(3)}`);
+    return `<li><button type="button" data-k="${i}">${esc(stepsText(x.move.steps, G.turn))}</button><span class="eq">${v}</span><span class="diff">${diff}</span></li>`;
+  }).join("");
+}
+$("bestList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]");
+  if (!b || !BEST.list || !userMoves()) return;
+  playMove(BEST.list[+b.dataset.k].move);
+});
+
+// ---------------------------------------------------------------- move input (mover's numbering)
 function matchingPaths() {
-  const n = G.partial.length;
   return G.paths.filter((p) => G.partial.every((st, i) => p.steps[i] && p.steps[i][0] === st[0] && p.steps[i][1] === st[1] && p.steps[i][2] === st[2]));
 }
 function nextSteps() {
@@ -382,28 +552,23 @@ function nextSteps() {
   }
   return out;
 }
-function completePath() {
-  return matchingPaths().find((p) => p.steps.length === G.partial.length) || null;
-}
+function completePath() { return matchingPaths().find((p) => p.steps.length === G.partial.length) || null; }
 function currentPos() {
-  let s = G.pos;
+  let s = moverView();
   for (const [a, , d] of G.partial) s = M.step(s, a, d).state;
-  return s;
+  return toIvory(s, G.turn);
 }
-
 function onPoint(p) {
-  if (G.turn !== 0 || !G.dice || G.over) return;
+  if (G.editing) { editPoint(p); return; }
+  if (!userMoves() || !G.dice) return;
   G.hint = null;
+  const q = toScreen(p, G.turn); // screen point -> mover's point (the mapping is its own inverse)
   const steps = nextSteps();
   if (G.selected != null) {
-    const options = steps.filter((st) => st[0] === G.selected && st[1] === p);
-    if (options.length) {
-      options.sort((x, y) => x[2] - y[2]);
-      applyStep(options[0]);
-      return;
-    }
+    const options = steps.filter((st) => st[0] === G.selected && st[1] === q);
+    if (options.length) { options.sort((x, y) => x[2] - y[2]); applyStep(options[0]); return; }
   }
-  if (steps.some((st) => st[0] === p)) { G.selected = G.selected === p ? null : p; render(); return; }
+  if (steps.some((st) => st[0] === q)) { G.selected = G.selected === q ? null : q; render(); return; }
   G.selected = null; render();
 }
 function applyStep(st) {
@@ -416,94 +581,123 @@ function applyStep(st) {
     if (srcs.size === 1) G.selected = [...srcs][0];
     else if (st[1] !== 0 && srcs.has(st[1])) G.selected = st[1];
   }
-  if (complete && complete.outcome) { confirmMove(); return; } // a winning move ends the game at once
+  if (complete && complete.outcome) { confirmMove(); return; }
   if (complete && !more.length) setStatus("Move complete. Press Play move (or Enter), or Undo.");
   else if (complete) setStatus("You can stop here or keep moving.");
   else setStatus("Keep going: play the remaining dice.");
   render();
 }
 
-function humanRoll() {
-  if (G.turn !== 0 || G.dice || G.over) return;
-  G.dice = [rnd(), rnd()];
-  G.paths = M.legalPaths(G.pos, G.dice[0], G.dice[1]);
-  G.partial = []; G.selected = null; G.hint = null;
+// ---------------------------------------------------------------- dice
+let PAD = [];
+function setDice(a, b) {
+  if (G.over || G.dice) return;
+  G.dice = [a, b];
+  G.paths = M.legalPaths(moverView(), a, b);
+  G.partial = []; G.selected = null; G.hint = null; PAD = [];
   if (!G.paths.length) {
-    G.log.push({ me: true, text: `You ${G.dice.join("-")}: no legal move` });
-    setStatus("No legal move: you pass.");
+    const t = G.turn;
+    record({ pos: G.pos, turn: t, dice: [a, b], steps: [], after: G.pos, outcome: 0, text: `${sideName(t)} ${a}-${b}: no legal move` });
+    setStatus(`${sideName(t)} ${callName(a, b)}: no legal move, the turn passes.`);
     render();
-    setTimeout(() => { G.dice = null; G.turn = 1; botTurn(); }, 1200);
+    const go = () => { G.dice = null; G.turn = 1 - t; G.lastMove = null; render(); if (G.mode === "play" && G.turn === 1) botTurn(); else setStatus(`${sideName(G.turn)} to roll.`); };
+    if (G.mode === "play") setTimeout(go, 1200); else go();
     return;
   }
+  if (G.mode === "play" && G.turn === 1) { botPlay(); return; }
   const srcs = new Set(G.paths.map((p) => p.steps[0][0]));
   if (srcs.size === 1) G.selected = [...srcs][0];
-  setStatus("Click a checker, then a highlighted point. Bear off by clicking the tray.");
+  setStatus(G.mode === "play" ? "Click a checker, then a highlighted point. Bear off by clicking the tray."
+                              : `${sideName(G.turn)} ${callName(a, b)}: move the checkers, or pick a move from Best moves.`);
   render();
 }
+function humanRoll() { if (!$("rollBtn").disabled) setDice(rnd(), rnd()); }
+$("pad").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-d]");
+  if (!b) return;
+  PAD.push(+b.dataset.d);
+  if (PAD.length === 2) { const [a, c] = PAD; PAD = []; setDice(a, c); } else renderPanel();
+});
 
-// Bot level: 2-ply searches the best few 1-ply candidates one roll deeper (see engine.js rankMoves2).
-function level() { return +$("botLevel").value; }
-function rank(moves) { const l = level(); return l === 3 ? M.rankMoves3(NET, moves) : l === 2 ? M.rankMoves2(NET, moves) : M.rankMoves(NET, moves); }
-
+// ---------------------------------------------------------------- making moves
+function record(entry) {
+  if (G.cursor < G.hist.length) {
+    const h = G.hist[G.cursor];
+    const same = h.turn === entry.turn && String(h.dice) === String(entry.dice) && M.keyOf(h.after) === M.keyOf(entry.after) && h.after.op.join() === entry.after.op.join();
+    if (same) { G.cursor++; return; }
+    G.hist.length = G.cursor; // a different move: the rest of the recorded game is replaced
+  }
+  G.hist.push(entry);
+  G.cursor = G.hist.length;
+  if (G.mode === "play") G.log.push({ me: entry.turn === 0, text: entry.text });
+  save();
+}
+function playMove(move) {
+  // move: a path or a move in the mover's numbering, legal for G.dice
+  const t = G.turn, before = G.pos, dice = G.dice;
+  const after = toIvory(move.after, t);
+  record({ pos: before, turn: t, dice, steps: move.steps.map((s) => [s[0], s[1]]), after, outcome: move.outcome || 0, text: `${sideName(t)} ${dice.join("-")}: ${stepsText(move.steps, t)}` });
+  G.pos = after;
+  G.lastMove = { from: move.steps.map((s) => toScreen(s[0], t)), to: move.steps.map((s) => toScreen(s[1], t)).filter((x) => x) };
+  G.dice = null; G.paths = []; G.partial = []; G.selected = null; G.hint = null;
+  if (move.outcome) return endGame(t, move.outcome, move.after.me[0] < 15 ? "mother" : "bearoff");
+  G.turn = 1 - t;
+  save();
+  if (G.mode === "play" && G.turn === 1) { render(); botTurn(); return; }
+  setStatus(G.mode === "play" ? "Your roll." : `${sideName(G.turn)} to roll.`);
+  render();
+}
+function coachNote(before, dice, t, path) {
+  const ranked = rank(M.legalMoves(t === 0 ? before : M.flip(before), dice[0], dice[1]));
+  const key = M.keyOf(path.after);
+  const mine = Object.assign({}, ranked.find((r) => M.keyOf(r.move.after) === key) || ranked[0]);
+  const best = ranked[0];
+  // Only the top candidates are searched deeply; value the played move at the same depth as the best.
+  if (!(mine.move.outcome > 0) && depthOf(mine) < depthOf(best)) mine.value = depthOf(best) === 3 ? M.moveValue3(NET, mine.move) : M.moveValue2(NET, mine.move);
+  const loss = Math.max(0, best.value - mine.value);
+  const [cls, word] = loss <= 0.015 ? ["best", "Best move"] : loss <= 0.06 ? ["good", "Good"] : loss <= 0.15 ? ["inacc", "Inaccuracy"] : loss <= 0.4 ? ["mistake", "Mistake"] : ["blunder", "Blunder"];
+  return { loss, cls, word, best: stepsText(best.move.steps, t), played: stepsText(path.steps, t) };
+}
 function confirmMove() {
   const path = completePath();
   if (!path) return;
-  const before = G.pos, dice = G.dice;
-  const ranked = rank(M.legalMoves(before, dice[0], dice[1]));
-  const key = M.keyOf(path.after);
-  const mine = ranked.find((r) => M.keyOf(r.move.after) === key) || ranked[0];
-  const best = ranked[0];
-  // Only the top candidates are searched deeply; value the player's move at the same depth as the best.
-  const dep = (x) => x.depth || (x.value1 !== undefined ? 2 : 1);
-  if (!(mine.move.outcome > 0) && dep(mine) < dep(best)) mine.value = dep(best) === 3 ? M.moveValue3(NET, mine.move) : M.moveValue2(NET, mine.move);
-  const loss = Math.max(0, best.value - mine.value);
-  const note = M.notation(path.steps);
-  const [cls, word] = loss <= 0.015 ? ["best", "Best move"] : loss <= 0.06 ? ["good", "Good"] : loss <= 0.15 ? ["inacc", "Inaccuracy"] : loss <= 0.4 ? ["mistake", "Mistake"] : ["blunder", "Blunder"];
-  G.coach = loss <= 0.015
-    ? `<span class="chip ${cls}">${word}</span>You played <span class="mono">${note}</span>, the bot's choice too.`
-    : `<span class="chip ${cls}">${word}</span>You played <span class="mono">${note}</span>. The bot prefers <span class="mono">${M.notation(best.move.steps)}</span>, worth ${loss.toFixed(2)} more points on average.`;
-  G.log.push({ me: true, text: `You ${dice.join("-")}: ${note}` });
-  G.pos = path.after;
-  G.dice = null; G.paths = []; G.partial = []; G.selected = null; G.hint = null;
-  if (path.outcome) return endGame(0, path.outcome, path.after.me[0] < 15 ? "mother" : "bearoff");
-  G.turn = 1;
-  render();
-  botTurn();
+  if (G.mode === "play") {
+    const r = coachNote(G.pos, G.dice, 0, path);
+    G.coach = r.loss <= 0.015
+      ? `<span class="chip ${r.cls}">${r.word}</span>You played <span class="mono">${r.played}</span>, the bot's choice too.`
+      : `<span class="chip ${r.cls}">${r.word}</span>You played <span class="mono">${r.played}</span>. The bot prefers <span class="mono">${r.best}</span>, worth ${r.loss.toFixed(2)} more points on average.`;
+  } else G.coach = null;
+  playMove(path);
+}
+function botMoveNow() {
+  if (!userMoves() || !G.dice || !G.paths.length) return;
+  playMove(rank(M.legalMoves(moverView(), G.dice[0], G.dice[1]))[0].move);
 }
 
-// ---------------------------------------------------------------- bot
-const toMine = (steps) => steps.map(([a, b]) => [25 - a, b === 0 ? 0 : 25 - b]);
+// ---------------------------------------------------------------- bot (play mode)
 function botTurn() {
+  if (G.over || G.turn !== 1 || G.mode !== "play") return;
+  if (manualDice()) { setStatus("Bot to move: enter the bot's dice."); render(); return; }
   setStatus("Bot is thinking…");
   render();
   setTimeout(() => {
-    if (G.over || G.turn !== 1) return;
-    const d = [rnd(), rnd()];
-    G.dice = d;
-    const view = M.flip(G.pos);
-    const moves = M.legalMoves(view, d[0], d[1]);
-    if (!moves.length) {
-      G.log.push({ me: false, text: `Bot ${d.join("-")}: no legal move` });
-      G.lastBot = null;
-      G.turn = 0; G.dice = null;
-      setStatus(`Bot rolled ${callName(d[0], d[1])} and cannot move. Your roll.`);
-      render(); showBotDice(d);
-      return;
+    if (!G.over && G.turn === 1 && G.mode === "play" && !G.dice) {
+      if (manualDice()) { setStatus("Bot to move: enter the bot's dice."); render(); } else setDice(rnd(), rnd());
     }
-    const best = rank(moves)[0].move;
-    const mine = toMine(best.steps);
-    G.lastBot = { from: new Set(mine.map((s) => s[0])), to: new Set(mine.map((s) => s[1]).filter((x) => x)) };
-    const txt = mine.map(([a, b]) => `${a}/${b === 0 ? "off" : b}`).join(" ");
-    G.log.push({ me: false, text: `Bot ${d.join("-")}: ${txt}` });
-    G.pos = M.flip(best.after);
-    if (best.outcome) return endGame(1, best.outcome, best.after.me[0] < 15 ? "mother" : "bearoff");
-    G.turn = 0;
-    setStatus(`Bot rolled ${callName(d[0], d[1])} and played ${txt} (your point numbers). Your roll.`);
-    G.dice = null;
-    render(); showBotDice(d);
   }, 700);
 }
-function showBotDice(d) {
+function botPlay() {
+  setStatus("Bot is thinking…");
+  setTimeout(() => {
+    if (G.over || G.turn !== 1 || G.mode !== "play") return;
+    const d = G.dice;
+    const best = rank(M.legalMoves(moverView(), d[0], d[1]))[0].move;
+    const txt = stepsText(best.steps, 1);
+    playMove(best);
+    if (!G.over) { setStatus(`Bot rolled ${callName(d[0], d[1])} and played ${txt} (your point numbers). Your roll.`); showDice(d); }
+  }, 30);
+}
+function showDice(d) {
   const dice = $("dice"); dice.innerHTML = "";
   dice.appendChild(dieEl(d[0], true)); dice.appendChild(dieEl(d[1], true));
   $("call").textContent = callName(d[0], d[1]) + (d[0] === d[1] ? "!" : "");
@@ -512,31 +706,38 @@ function showBotDice(d) {
 // ---------------------------------------------------------------- games and matches
 function endGame(winner, points, reason) {
   G.over = true; G.winner = winner; G.lastPoints = points;
-  G.score[winner] += points;
-  const who = winner === 0 ? "You win" : "The bot wins";
   const how = reason === "mother" ? "by pinning the mother (مسك الحجر)" : points === 2 ? "a mars" : "the game";
-  G.log.push({ me: winner === 0, text: `${who} ${points} point${points > 1 ? "s" : ""}${reason === "mother" ? " (mother)" : points === 2 ? " (mars)" : ""}` });
-  const matchOver = G.score[winner] >= G.target;
-  render();
-  showBanner(matchOver ? (winner === 0 ? "Match won" : "Match lost") : `${who}`,
-             `${winner === 0 ? "You" : "The bot"} took ${how}: ${points} point${points > 1 ? "s" : ""}. Score ${G.score[0]} – ${G.score[1]}.`,
-             matchOver ? "New match" : "Next game",
-             () => matchOver ? newMatch() : nextGame(winner));
+  const tag = reason === "mother" ? " (mother)" : points === 2 ? " (mars)" : "";
+  if (G.mode === "play") {
+    G.score[winner] += points;
+    const who = winner === 0 ? "You win" : "The bot wins";
+    G.log.push({ me: winner === 0, text: `${who} ${points} point${points > 1 ? "s" : ""}${tag}` });
+    const matchOver = G.score[winner] >= G.target;
+    render(); save();
+    showBanner(matchOver ? (winner === 0 ? "Match won" : "Match lost") : who,
+               `${winner === 0 ? "You" : "The bot"} took ${how}: ${points} point${points > 1 ? "s" : ""}. Score ${G.score[0]} – ${G.score[1]}.`,
+               matchOver ? "New match" : "Next game", () => (matchOver ? newMatch() : nextGame(winner)), true);
+  } else {
+    setStatus(`${sideName(winner)} wins ${points} point${points > 1 ? "s" : ""}${tag}.`);
+    render(); save();
+    showBanner(`${sideName(winner)} wins`, `${sideName(winner)} took ${how}: ${points} point${points > 1 ? "s" : ""}.`, "Close", () => {}, true);
+  }
 }
-function showBanner(title, text, btn, fn) {
+function showBanner(title, text, btn, fn, review) {
   $("bannerTitle").textContent = title; $("bannerText").textContent = text; $("bannerBtn").textContent = btn;
   $("bannerBtn").onclick = () => { $("banner").hidden = true; fn(); };
+  $("bannerBtn2").hidden = !review;
+  $("bannerBtn2").onclick = () => { $("banner").hidden = true; reviewInAnalysis(); };
   $("banner").hidden = false;
 }
 function nextGame(starter) {
   const sc = G.score, t = G.target, log = G.log;
-  G = freshGame(starter, sc, t);
+  G = STATES.play = freshGame("play", starter, sc, t);
   G.log = log.concat([{ me: false, text: "— new game —" }]);
   startTurn();
 }
 function newMatch() {
-  const target = +$("matchLen").value;
-  G = freshGame(0, [0, 0], target);
+  G = STATES.play = freshGame("play", 0, [0, 0], +$("matchLen").value);
   let a, b;
   do { a = rnd(); b = rnd(); } while (a === b);
   G.turn = a > b ? 0 : 1;
@@ -546,27 +747,301 @@ function newMatch() {
   startTurn(true);
 }
 function startTurn(keepStatus) {
-  render();
+  render(); save();
   if (G.turn === 1) botTurn();
   else if (!keepStatus) setStatus("Your roll.");
+}
+function newBoard() {
+  G = STATES.analysis = freshGame("analysis", 0);
+  setStatus("Starting position. Ivory to move: enter the dice, or edit the position.");
+  render(); save();
+}
+
+// ---------------------------------------------------------------- history navigation (analysis mode)
+function jumpTo(i, withDice) {
+  // position before move i (i = hist.length: after the last move)
+  if (i < 0 || i > G.hist.length) return;
+  G.over = false; G.partial = []; G.selected = null; G.hint = null; G.coach = null; G.dice = null; G.paths = [];
+  if (i < G.hist.length) {
+    const h = G.hist[i];
+    G.pos = h.pos; G.turn = h.turn; G.cursor = i;
+    const prev = G.hist[i - 1];
+    G.lastMove = prev ? { from: prev.steps.map((s) => toScreen(s[0], prev.turn)), to: prev.steps.map((s) => toScreen(s[1], prev.turn)).filter((x) => x) } : null;
+    if (withDice && h.dice) { G.dice = h.dice.slice(); G.paths = M.legalPaths(moverView(), h.dice[0], h.dice[1]); }
+    if (h.review && !h.review.skip) G.coach = `<span class="chip ${h.review.cls}">${h.review.word}</span>${esc(sideName(h.turn))} played <span class="mono">${esc(h.review.played)}</span>${h.review.loss > 0.015 ? `; better was <span class="mono">${esc(h.review.best)}</span> (${h.review.loss.toFixed(2)} points more).` : "."}`;
+    setStatus(`Before move ${i + 1}: ${sideName(h.turn)} to play ${h.dice ? h.dice.join("-") : ""}. Pick a move to try it (that replaces the rest of the game), or step forward.`);
+  } else {
+    const h = G.hist[i - 1];
+    G.pos = h.after; G.turn = 1 - h.turn; G.cursor = i;
+    G.lastMove = { from: h.steps.map((s) => toScreen(s[0], h.turn)), to: h.steps.map((s) => toScreen(s[1], h.turn)).filter((x) => x) };
+    if (h.outcome) { G.over = true; G.winner = h.turn; G.lastPoints = h.outcome; }
+    setStatus(G.over ? "End of the game." : `${sideName(G.turn)} to roll.`);
+  }
+  render();
+}
+$("log").addEventListener("click", (e) => {
+  if (G.mode !== "analysis" || G.editing) return;
+  const li = e.target.closest("li[data-i]");
+  if (li) jumpTo(+li.dataset.i, true);
+});
+$("backBtn").onclick = () => jumpTo(G.cursor - 1, true);
+$("fwdBtn").onclick = () => {
+  if (G.cursor >= G.hist.length) return;
+  const i = G.cursor;
+  // replay recorded move i, then show the position before move i+1 (with its dice) or the end
+  jumpTo(i + 1, true);
+};
+
+// ---------------------------------------------------------------- game review
+let REVIEWING = false;
+async function reviewGame() {
+  if (REVIEWING) return;
+  REVIEWING = true;
+  const hist = G.hist;
+  const box = $("reviewSummary");
+  box.hidden = false;
+  const tot = [{ loss: 0, n: 0, bad: 0 }, { loss: 0, n: 0, bad: 0 }];
+  for (let i = 0; i < hist.length; i++) {
+    const h = hist[i];
+    box.textContent = `Reviewing move ${i + 1} of ${hist.length} at ${level()}-ply…`;
+    renderPanel();
+    await new Promise((r) => setTimeout(r, 0));
+    if (!h.steps.length) { h.review = { skip: true }; continue; }
+    const view = h.turn === 0 ? h.pos : M.flip(h.pos);
+    const moves = M.legalMoves(view, h.dice[0], h.dice[1]);
+    if (moves.length < 2) { h.review = { skip: true }; continue; }
+    const path = { after: h.turn === 0 ? h.after : M.flip(h.after), steps: h.steps };
+    const r = coachNote(h.pos, h.dice, h.turn, path);
+    h.review = r;
+    tot[h.turn].loss += r.loss; tot[h.turn].n += 1; if (r.loss > 0.15) tot[h.turn].bad += 1;
+  }
+  REVIEWING = false;
+  const line = (t) => `${sideName(t)}: ${tot[t].n} decisions, ${tot[t].bad} mistake${tot[t].bad === 1 ? "" : "s"} or worse, ${tot[t].loss.toFixed(2)} points given away in total (${(tot[t].n ? tot[t].loss / tot[t].n : 0).toFixed(3)} per decision).`;
+  box.innerHTML = `${esc(line(0))}<br>${esc(line(1))}<br>Reviewed at ${level()}-ply. Moves with only one legal choice are skipped.${G.mode === "analysis" ? " Click a move to go back to it." : ""}`;
+  save();
+  render();
+}
+function reviewInAnalysis() {
+  // copy the current game record into the analysis board and review it there
+  if (!G.hist.length) return;
+  const src = G;
+  const A = freshGame("analysis", 0);
+  A.hist = clone(src.hist).map((h) => Object.assign(h, { text: h.text.replace(/^You /, "Ivory ").replace(/^Bot /, "Ebony ") }));
+  STATES.analysis = A;
+  switchMode("analysis");
+  jumpTo(G.hist.length, false);
+  reviewGame();
+}
+$("reviewBtn").onclick = () => { if (G.mode === "play") reviewInAnalysis(); else reviewGame(); };
+
+// ---------------------------------------------------------------- position editor
+function editPoint(p) {
+  if (p === 0) return;
+  const s = clone(G.pos);
+  const q = 25 - p, brush = document.querySelector('input[name="brush"]:checked').value;
+  const iPin = M.iPinAt(s, p), pinned = M.myPinnedAt(s, p);
+  const msg = (t) => setStatus(t);
+  if (brush === "me") {
+    if (pinned) return msg("That ivory checker is pinned: add ebony on top, or remove.");
+    if (s.me[0] === 0) return msg("All 15 ivory checkers are on the board.");
+    if (s.op[q] === 0 || iPin) { s.me[p]++; s.me[0]--; }
+    else if (s.op[q] === 1 && s.me[p] === 0) { s.me[p] = 1; s.me[0]--; s.mpin |= 1 << p; }
+    else return msg("Ebony has two or more checkers there: the point is blocked.");
+  } else if (brush === "op") {
+    if (iPin) return msg("That ebony checker is pinned: add ivory on top, or remove.");
+    if (s.op[0] === 0) return msg("All 15 ebony checkers are on the board.");
+    if (s.me[p] === 0 || pinned) { s.op[q]++; s.op[0]--; }
+    else if (s.me[p] === 1 && s.op[q] === 0) { s.op[q] = 1; s.op[0]--; s.opin |= 1 << q; }
+    else return msg("Ivory has two or more checkers there: the point is blocked.");
+  } else {
+    if (iPin) { s.me[p]--; s.me[0]++; if (!s.me[p]) s.mpin &= ~(1 << p); }
+    else if (pinned) { s.op[q]--; s.op[0]++; if (!s.op[q]) s.opin &= ~(1 << q); }
+    else if (s.me[p]) { s.me[p]--; s.me[0]++; }
+    else if (s.op[q]) { s.op[q]--; s.op[0]++; }
+  }
+  G.pos = s;
+  setStatus(`Editing. Ivory: ${15 - s.me[0]} on the board, ${s.me[0]} off. Ebony: ${15 - s.op[0]} on the board, ${s.op[0]} off.`);
+  render();
+}
+function positionProblem(s) {
+  if (s.me[0] === 15 || s.op[0] === 15) return "One side has no checkers on the board: the game would be over.";
+  if (M.iPinAt(s, 1) && s.op[24] === 1) return "Ebony's last checker is pinned on its starting point (the mother): the game would be over.";
+  if (M.myPinnedAt(s, 24) && s.me[24] === 1) return "Ivory's last checker is pinned on its starting point (the mother): the game would be over.";
+  return null;
+}
+function startEdit() {
+  if (G.mode !== "analysis") return;
+  G.editing = true; G.dice = null; G.paths = []; G.partial = []; G.selected = null; G.over = false; G.lastMove = null; G.coach = null;
+  document.querySelector(`input[name="edTurn"][value="${G.turn}"]`).checked = true;
+  setStatus("Editing the position. Click points to add or remove checkers.");
+  render();
+}
+function finishEdit() {
+  const prob = positionProblem(G.pos);
+  if (prob) { setStatus(prob); return; }
+  G.turn = +document.querySelector('input[name="edTurn"]:checked').value;
+  G.editing = false;
+  G.hist = []; G.cursor = 0; G.over = false;
+  const homeWarn = [0, 1].filter((t) => { const v = t === 0 ? G.pos : M.flip(G.pos); return v.me[0] > 0 && v.me.slice(7).some((c) => c > 0); });
+  setStatus(`${sideName(G.turn)} to move.` + (homeWarn.length ? ` Note: ${homeWarn.map(sideName).join(" and ")} has borne off checkers while others are outside home, which can't happen in a real game.` : ""));
+  $("reviewSummary").hidden = true;
+  render(); save();
+}
+$("editBtn").onclick = startEdit;
+$("edDoneBtn").onclick = finishEdit;
+$("edStartBtn").onclick = () => { G.pos = M.initial(); render(); };
+$("edClearBtn").onclick = () => { const e = new Array(25).fill(0); e[0] = 15; G.pos = { me: e.slice(), op: e.slice(), mpin: 0, opin: 0 }; render(); };
+$("newBoardBtn").onclick = () => { if (!G.hist.length || confirm("Start a new game on the analysis board? The current record will be cleared.")) { $("reviewSummary").hidden = true; newBoard(); } };
+
+// ---------------------------------------------------------------- save / load
+// Game text: one move per line, "<side> <d1>-<d2>: <steps>", steps in ivory's point numbers
+// (the same format as the move list, so a log copied from the page can be loaded back).
+// A first line "position <me>;<op>;<mpin>;<opin> <ivory|ebony>" sets a starting position.
+function posCode(s) { return `${s.me.join(",")};${s.op.join(",")};${s.mpin};${s.opin}`; }
+function parsePos(code) {
+  const f = code.trim().split(";");
+  if (f.length < 4) return null;
+  const me = f[0].split(",").map(Number), op = f[1].split(",").map(Number);
+  if (me.length !== 25 || op.length !== 25 || me.some(isNaN) || op.some(isNaN)) return null;
+  const s = { me, op, mpin: +f[2], opin: +f[3] };
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  if (sum(me) !== 15 || sum(op) !== 15) return null;
+  return s;
+}
+function exportText() {
+  const H = G.hist;
+  const start = H.length ? H[0].pos : G.pos, t0 = H.length ? H[0].turn : G.turn;
+  const head = posCode(start) === posCode(M.initial()) ? [`# Mahbusa game, ${t0 === 0 ? "ivory" : "ebony"} starts`] : [`position ${posCode(start)} ${t0 === 0 ? "ivory" : "ebony"}`];
+  return head.concat(H.map((h) => h.text.replace(/^You /, "Ivory ").replace(/^Bot /, "Ebony "))).join("\n") + "\n";
+}
+function applySteps(view, steps, d1, d2) {
+  // steps in the mover's numbering; dice may be used in any order; result must be a legal move
+  const legal = M.legalMoves(view, d1, d2);
+  let s = view, left = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+  for (const [a, b] of steps) {
+    let ok = false;
+    const cands = b === 0 ? left.filter((d) => d >= a).sort((x, y) => x - y) : [a - b];
+    for (const d of cands) {
+      const i = left.indexOf(d);
+      if (i < 0) continue;
+      const r = M.step(s, a, d);
+      if (r && (b !== 0 || r.to === 0)) { s = r.state; left.splice(i, 1); ok = true; break; }
+    }
+    if (!ok) return null;
+  }
+  return legal.find((m) => M.keyOf(m.after) === M.keyOf(s)) || null;
+}
+function importText(txt) {
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1 && parsePos(lines[0].replace(/^position\s+/, ""))) lines[0] = "position " + lines[0].replace(/^position\s+/, "");
+  const A = freshGame("analysis", 0);
+  let pos = M.initial(), turn = null, n = 0;
+  for (const line of lines) {
+    let m;
+    if ((m = line.match(/^position\s+(\S+)\s*(ivory|ebony)?/i))) {
+      const s = parsePos(m[1]);
+      if (!s) throw new Error(`bad position code: ${line}`);
+      pos = s; if (m[2]) turn = m[2].toLowerCase() === "ivory" ? 0 : 1;
+      continue;
+    }
+    m = line.match(/^(?:\d+\.\s*)?(you|bot|ivory|ebony)\s+([1-6])-([1-6]):\s*(.*)$/i);
+    if (!m) continue; // headers, results, opening rolls, comments
+    const t = /^(you|ivory)$/i.test(m[1]) ? 0 : 1;
+    if (turn !== null && t !== turn) throw new Error(`line "${line}": it is ${t === 0 ? "ebony" : "ivory"}'s turn`);
+    const d1 = +m[2], d2 = +m[3];
+    const view = t === 0 ? pos : M.flip(pos);
+    const body = m[4].trim();
+    let steps = [];
+    if (!/^(no legal move|\(no move\))/i.test(body)) {
+      steps = body.split(/\s+/).map((tok) => {
+        const k = tok.match(/^(\d+)\/(off|\d+)$/i);
+        if (!k) throw new Error(`can't read "${tok}" in: ${line}`);
+        const a = toScreen(+k[1], t), b = k[2].toLowerCase() === "off" ? 0 : toScreen(+k[2], t);
+        return [a, b];
+      });
+    }
+    let after, outcome = 0, used = [];
+    if (!steps.length) {
+      if (M.legalMoves(view, d1, d2).length) throw new Error(`line "${line}": a legal move exists`);
+      after = pos;
+    } else {
+      const mv = applySteps(view, steps, d1, d2);
+      if (!mv) throw new Error(`illegal move: ${line}`);
+      after = t === 0 ? mv.after : M.flip(mv.after); outcome = mv.outcome || 0; used = mv.steps;
+    }
+    const text = `${t === 0 ? "Ivory" : "Ebony"} ${d1}-${d2}: ${steps.length ? stepsText(steps, t) : "no legal move"}`;
+    A.hist.push({ pos, turn: t, dice: [d1, d2], steps, after, outcome, text });
+    pos = after; turn = 1 - t; n++;
+    if (outcome) break;
+  }
+  if (!n) { // a bare position
+    A.pos = pos; A.turn = turn ?? 0;
+    return A;
+  }
+  A.pos = pos;
+  return A;
+}
+function openSheet() { $("sheetText").value = exportText(); $("sheetMsg").textContent = ""; $("sheet").hidden = false; }
+$("exportBtn").onclick = openSheet;
+$("sheetClose").onclick = () => { $("sheet").hidden = true; };
+$("sheetCopy").onclick = async () => {
+  const ta = $("sheetText");
+  try { await navigator.clipboard.writeText(ta.value); $("sheetMsg").textContent = "Copied."; }
+  catch { ta.select(); try { document.execCommand("copy"); $("sheetMsg").textContent = "Copied."; } catch { $("sheetMsg").textContent = "Select the text and copy it."; } }
+};
+$("sheetLoad").onclick = () => {
+  try {
+    const A = importText($("sheetText").value);
+    STATES.analysis = A;
+    switchMode("analysis");
+    if (A.hist.length) jumpTo(A.hist.length, false);
+    else { setStatus(`Position loaded. ${sideName(G.turn)} to move.`); render(); }
+    $("sheet").hidden = true; $("reviewSummary").hidden = true;
+    save();
+  } catch (err) { $("sheetMsg").textContent = `Couldn't load: ${err.message}`; }
+};
+
+// ---------------------------------------------------------------- modes, saving
+function switchMode(mode) {
+  if (G && G === STATES[mode]) { render(); return; }
+  if (G && G.editing) G.editing = false;
+  if (!STATES[mode]) { if (mode === "play") { G = null; newMatch(); return; } STATES.analysis = freshGame("analysis", 0); }
+  G = STATES[mode];
+  $("banner").hidden = true;
+  $("reviewSummary").hidden = !G.hist.some((h) => h.review);
+  BEST.key = null;
+  setStatus(mode === "play" ? (G.turn === 0 ? "Your turn." : "Bot's turn.") : (G.over ? "Game over." : `${sideName(G.turn)} to move${G.dice ? "" : ": enter the dice"}.`));
+  render();
+  if (mode === "play" && G.turn === 1 && !G.over && !G.dice) botTurn();
+}
+$("tabPlay").onclick = () => switchMode("play");
+$("tabAnalyze").onclick = () => switchMode("analysis");
+const STORE = "mahbusa-board-v2";
+function save() {
+  const skip = (k, v) => (k === "paths" || k === "partial" ? undefined : v);
+  try { localStorage.setItem(STORE, JSON.stringify({ play: STATES.play, analysis: STATES.analysis, mode: G.mode, level: level(), manual: $("manualDice").checked }, skip)); } catch { /* storage unavailable */ }
+}
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); return d && (d.play || d.analysis) ? d : null; } catch { return null; }
 }
 
 // ---------------------------------------------------------------- wiring
 $("rollBtn").onclick = humanRoll;
 $("playBtn").onclick = confirmMove;
 $("undoBtn").onclick = () => { G.partial = []; G.selected = null; setStatus("Move undone. Click a checker."); render(); };
-$("hintBtn").onclick = () => {
-  const ranked = rank(M.legalMoves(G.pos, G.dice[0], G.dice[1]));
-  G.hint = M.notation(ranked[0].move.steps);
-  render();
-};
+$("hintBtn").onclick = () => { G.hint = stepsText(rank(M.legalMoves(moverView(), G.dice[0], G.dice[1]))[0].move.steps, G.turn); render(); };
+$("botMoveBtn").onclick = botMoveNow;
 $("newBtn").onclick = newMatch;
 $("coachOn").onchange = renderPanel;
+$("manualDice").onchange = () => { save(); if (G.mode === "play" && G.turn === 1 && !G.dice && !G.over && !manualDice()) botTurn(); else render(); };
+$("botLevel").onchange = () => { BEST.key = null; save(); render(); };
 document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   if (e.key === " " || e.key === "r") { if (!$("rollBtn").disabled) { e.preventDefault(); humanRoll(); } }
   if (e.key === "Enter" && !$("playBtn").disabled) confirmMove();
   if ((e.key === "Backspace" || e.key === "u") && !$("undoBtn").disabled) { e.preventDefault(); $("undoBtn").click(); }
+  if (G.mode === "analysis" && e.key === "ArrowLeft" && !$("backBtn").disabled) $("backBtn").click();
+  if (G.mode === "analysis" && e.key === "ArrowRight" && !$("fwdBtn").disabled) $("fwdBtn").click();
 });
 
 // render() shows the position after any partial move
@@ -576,14 +1051,22 @@ render = function () {
   else baseRender();
 };
 
-// test hook (used by web/tests/play_test.js)
-window.__mahbusa = { get G() { return G; }, onPoint, confirmMove, humanRoll };
+// test hook (used by web/tests/*.js)
+window.__mahbusa = { get G() { return G; }, onPoint, confirmMove, humanRoll, setDice, switchMode, importText, exportText, reviewGame, jumpTo, get reviewing() { return REVIEWING; } };
 
 drawStatic();
-function start(data) {
-  if (data && data.G) { G = data.G; G.paths = G.dice && G.turn === 0 ? M.legalPaths(G.pos, G.dice[0], G.dice[1]) : []; render(); setStatus("Game restored."); if (G.turn === 1 && !G.over) botTurn(); }
-  else newMatch();
-}
-start({});
+(function start() {
+  const d = load();
+  if (d) {
+    STATES.play = d.play; STATES.analysis = d.analysis;
+    if (d.level) $("botLevel").value = String(d.level);
+    $("manualDice").checked = !!d.manual;
+    for (const k of ["play", "analysis"]) { const S = STATES[k]; if (S) { S.partial = []; S.selected = null; S.editing = false; S.paths = S.dice ? M.legalPaths(S.turn === 0 ? S.pos : M.flip(S.pos), S.dice[0], S.dice[1]) : []; } }
+    G = null;
+    switchMode(d.mode === "analysis" && STATES.analysis ? "analysis" : "play");
+    return;
+  }
+  newMatch();
+})();
 })();
 </script>
