@@ -51,6 +51,23 @@ const fail = (m) => { console.error("FAIL:", m); process.exitCode = 1; };
   st = await page.evaluate(() => window.__mahbusa.G.hist.length);
   if (st < 12) fail(`bot move: ${st}`);
 
+  // 3b. undo: a step, then the dice, then a half-entered pair
+  await page.click('#pad button[data-d="3"]'); await page.click('#pad button[data-d="2"]');
+  let u = await page.evaluate(() => { const H = window.__mahbusa, G = H.G; const p = G.paths[0]; if (!p) return null; const [a, b] = p.steps[0]; const scr = (q) => (G.turn === 0 || q === 0 ? q : 25 - q); if (G.selected !== a) H.onPoint(scr(a)); H.onPoint(scr(b)); return { n: G.partial.length, label: document.getElementById("undoBtn").textContent }; });
+  if (u && (u.n !== 1 || u.label !== "Undo step")) fail(`undo step setup: ${JSON.stringify(u)}`);
+  await page.click("#undoBtn");
+  u = await page.evaluate(() => ({ n: window.__mahbusa.G.partial.length, dice: window.__mahbusa.G.dice, label: document.getElementById("undoBtn").textContent }));
+  if (u.n !== 0 || !u.dice || u.label !== "Undo dice") fail(`undo step: ${JSON.stringify(u)}`);
+  await page.click("#undoBtn");
+  u = await page.evaluate(() => ({ dice: window.__mahbusa.G.dice, pad: !document.getElementById("pad").hidden }));
+  if (u.dice !== null || !u.pad) fail(`undo dice: ${JSON.stringify(u)}`);
+  await page.click('#pad button[data-d="5"]');
+  await page.click("#undoBtn");
+  await page.click('#pad button[data-d="6"]'); await page.click('#pad button[data-d="1"]');
+  u = await page.evaluate(() => window.__mahbusa.G.dice);
+  if (!u || u[0] !== 6 || u[1] !== 1) fail(`undo pad: ${JSON.stringify(u)}`);
+  await page.click("#undoBtn");
+
   // 4. back / forward
   await page.click("#backBtn");
   const c1 = await page.evaluate(() => window.__mahbusa.G.cursor);

@@ -445,7 +445,9 @@ function renderPanel() {
   $("pad").hidden = !(canRoll && manualDice());
   $("padSel").textContent = PAD.length ? `${PAD[0]}-…` : "";
   $("playBtn").disabled = !(userMoves() && G.dice && completePath());
-  $("undoBtn").disabled = !(userMoves() && G.partial.length);
+  const u = undoKind();
+  $("undoBtn").disabled = !u;
+  $("undoBtn").textContent = u === "dice" || u === "pad" ? "Undo dice" : "Undo step";
   $("hintBtn").disabled = !(userMoves() && G.dice && G.paths.length);
   $("botMoveBtn").disabled = !(userMoves() && G.dice && G.paths.length);
   // meter: ivory's chances ("you" in play mode), always for the real position (see METER_POS)
@@ -1039,7 +1041,33 @@ function load() {
 // ---------------------------------------------------------------- wiring
 $("rollBtn").onclick = humanRoll;
 $("playBtn").onclick = confirmMove;
-$("undoBtn").onclick = () => { G.partial = []; G.selected = null; setStatus("Move undone. Click a checker."); render(); };
+// Undo: the last checker step of the move being played; with no step played, the dice
+// (always in Analyze; against the bot only when you enter the dice yourself); or a half-entered pair.
+function undoKind() {
+  if (G.editing || G.over) return null;
+  if (userMoves() && G.partial.length) return "step";
+  if (G.dice && (G.mode === "analysis" || (manualDice() && G.turn === 0))) return "dice";
+  if (PAD.length) return "pad";
+  return null;
+}
+function undo() {
+  const u = undoKind();
+  if (u === "step") {
+    G.partial.pop();
+    const more = nextSteps();
+    const srcs = new Set(more.map((m) => m[0]));
+    G.selected = srcs.size === 1 ? [...srcs][0] : null;
+    setStatus(G.partial.length ? "Step undone. Keep moving, or undo more." : "Back to the start of the move. Click a checker.");
+  } else if (u === "dice") {
+    G.dice = null; G.paths = []; G.partial = []; G.selected = null; G.hint = null;
+    setStatus(`Dice cleared. ${sideName(G.turn)} to roll: enter the dice or press Roll.`);
+  } else if (u === "pad") {
+    PAD = [];
+    setStatus("Dice entry cleared.");
+  }
+  render();
+}
+$("undoBtn").onclick = undo;
 $("hintBtn").onclick = () => { G.hint = stepsText(rank(M.legalMoves(moverView(), G.dice[0], G.dice[1]))[0].move.steps, G.turn); render(); };
 $("botMoveBtn").onclick = botMoveNow;
 $("newBtn").onclick = newMatch;
