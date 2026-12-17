@@ -1,0 +1,47 @@
+== Pin value by point (pinner's gain)  (1-ply | 2-ply)
+pin on  2   +1.64 | +1.62
+pin on  3   +1.28 | +1.19
+pin on  4   +1.09 | +1.07
+pin on  5   +0.96 | +0.93
+pin on  6   +1.01 | +1.01
+pin on  7   +1.04 | +0.99
+pin on  8   +0.91 | +0.83
+pin on  9   +0.85 | +0.85
+pin on 10   +0.90 | +0.80
+pin on 11   +0.98 | +0.92
+pin on 12   +1.00 | +0.83
+pin on 13   +0.94 | +0.85
+pin on 14   +0.81 | +0.72
+pin on 15   +0.72 | +0.81
+pin on 16   +0.69 | +0.76
+pin on 17   +0.60 | +0.60
+pin on 18   +0.59 | +0.62
+pin on 19   +0.54 | +0.53
+pin on 20   +0.53 | +0.64
+pin on 21   +0.60 | +0.60
+pin on 22   +0.55 | +0.67
+pin on 23   +0.59 | +0.53
+
+== Lone mother  (1-ply | 2-ply)
+runner  2 away: cost of a lone mother -0.85 | -0.90
+runner  6 away: cost of a lone mother -1.07 | -1.15
+runner  8 away: cost of a lone mother -0.10 | -0.24
+runner  9 away: cost of a lone mother -0.19 | -0.17
+runner 12 away: cost of a lone mother -0.08 | -0.13
+runner 14 away: cost of a lone mother -0.03 | -0.09
+runner 17 away: cost of a lone mother -0.00 | -0.04
+runner 18 away: cost of a lone mother -0.05 | -0.07
+
+== Pin standoffs (equity on roll)  (1-ply | 2-ply)
+equal depth (4,4), stacks 1 v 1          -0.09 | -0.02
+equal depth, you 7 v 1                   +0.71 | +0.66
+equal depth, you 1 v 7                   -0.88 | -0.89
+you deeper (3 v 4), stacks 3 v 3         +0.79 | +0.74
+they are deeper (4 v 3), stacks 3 v 3    -1.00 | -0.99
+they are deeper, you 7 v 1               -0.54 | -0.52
+all 75 standoff positions: mean |difference| 0.037
+
+== Bear-off with a pin  (1-ply | 2-ply)
+pin on 3: gain from stacking +0.10 | +0.08
+pin on 4: gain from stacking +0.29 | +0.31
+
