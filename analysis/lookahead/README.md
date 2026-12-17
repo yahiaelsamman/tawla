@@ -59,6 +59,22 @@ Every rule keeps its place in the ranking and every conclusion in §12 stands. T
 
 **Self-play statistics with the 2-ply bot** (`selfplay_stats_2ply.txt`, 10,000 games) match the 1-ply ones the guide uses: pins on the 2-, 3- and 4-point win 90%, 79% and 68% (1-ply: 93%, 81%, 69%), double wins 43.5% (42.8%), and the start is emptied by turn 13 (13). The 2-ply bot leaves slightly riskier blots in the middle game, which supports the guide's "calculated risk" point.
 
+## The guide's controlled positions, played at 2-ply
+
+The playouts behind guide §5–§7 (pin value by point, the lone mother, pin standoffs, stacking in the bear-off) were re-run with both sides at 2-ply instead of 1-ply (`positions_2ply/`, made by `engine-rs/run_overnight.sh`; comparison in `positions_2ply/summary.txt` from `scripts/summarize_positions_2ply.py`). Fewer games per position than at 1-ply (1,000 for pin values and the mother, 500 per standoff, 2,000 for the bear-off), so differences under about 0.1 are noise.
+
+| Finding | 1-ply | 2-ply |
+|---|---|---|
+| Pin value: pin on 2 / 3 / 4 / 6 / 13 / 23 | +1.64 / +1.28 / +1.09 / +1.01 / +0.94 / +0.59 | +1.62 / +1.19 / +1.07 / +1.01 / +0.85 / +0.53 |
+| Lone mother, runner 2 / 6 / 8 pips away | −0.85 / −1.07 / −0.10 | −0.90 / −1.15 / −0.24 |
+| Standoff: equal depth, 7 v 1 on the pins | +0.71 | +0.66 |
+| Standoff: you are a point deeper | +0.79 | +0.74 |
+| Standoff: they are deeper, you 7 v 1 | −0.54 | −0.52 |
+| All 75 standoff positions | | mean difference 0.037 |
+| Stacking on the pin in the bear-off: pin on 3 / on 4 | +0.10 / +0.29 | +0.08 / +0.31 |
+
+Every finding keeps its size and direction. A lone mother costs a little more against the stronger bot, which matches the 2-ply rule test.
+
 ## Teaching the look-ahead to the network (distillation): no gain
 
 We generated about 600,000 positions from self-play (half of them positions after alternative moves, so the net also sees the positions it has to compare), labelled each with its 2-ply value, and trained the net toward those labels (`mahbusa-rs gen2`, `mahbusa-rs fit`).
