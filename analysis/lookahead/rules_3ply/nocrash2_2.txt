@@ -1,0 +1,1 @@
+252 games  rule3:nocrash2:nets/td-best.net vs ply3:nets/td-best.net: win 40.1% ±6.1  ppg -0.365 ±0.188  doubles 15.9%/32.5%  mother-pin 3.6%  avg turns 91.9
