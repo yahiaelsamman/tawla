@@ -71,6 +71,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .mono { font-family: var(--mono); font-size: .9em; }
 ol#log { margin: 0; padding-inline-start: 1.4em; max-height: 190px; overflow-y: auto; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 ol#log li.me { color: var(--ink); }
+ol#log { position: relative; }
 .opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .92rem; }
 select { font: inherit; background: var(--walnut-deep); color: var(--ink); border: 1px solid rgba(201,162,90,.5); border-radius: 5px; padding: 3px 6px; }
 details { font-size: .92rem; color: var(--muted); }
@@ -488,7 +489,7 @@ function renderLog() {
     for (const it of items) { if (j < G.hist.length && it.text === G.hist[j].text) { it.review = G.hist[j].review; j++; } }
   }
   log.className = G.mode === "analysis" ? "nav" : "";
-  log.innerHTML = items.map((it) => {
+  const html = items.map((it) => {
     const r = it.review;
     // best and good moves get a small tick; inaccuracies and worse get a chip and the better move
     const note = !r || r.skip ? "" : (r.cls === "best" || r.cls === "good")
@@ -497,9 +498,17 @@ function renderLog() {
     const cur = G.mode === "analysis" && it.i === G.cursor - 1 ? " cur" : "";
     return `<li class="${it.me ? "me" : ""}${cur}"${it.i !== undefined ? ` data-i="${it.i}"` : ""}>${esc(it.text)}${note}</li>`;
   }).join("");
+  // Only touch the list when its content changed, and scroll the list itself, never the page
+  // (scrollIntoView would also scroll the window, which made the page jump on every click).
+  if (html === LOG_HTML) return;
+  LOG_HTML = html;
+  log.innerHTML = html;
   const cur = log.querySelector(".cur");
-  if (cur) cur.scrollIntoView({ block: "nearest" }); else log.scrollTop = log.scrollHeight;
+  if (!cur) { log.scrollTop = log.scrollHeight; return; }
+  const top = cur.offsetTop, bottom = top + cur.offsetHeight;
+  if (top < log.scrollTop || bottom > log.scrollTop + log.clientHeight) log.scrollTop = Math.max(0, top - log.clientHeight / 2);
 }
+let LOG_HTML = null;
 function setStatus(t) { $("status").textContent = t; }
 
 // ---------------------------------------------------------------- best moves (analysis mode)
@@ -507,17 +516,20 @@ let BEST = { key: null, list: null, busy: false };
 function level() { return +$("botLevel").value; }
 function rank(moves) { const l = level(); return l === 3 ? M.rankMoves3(NET, moves) : l === 2 ? M.rankMoves2(NET, moves) : M.rankMoves(NET, moves); }
 const depthOf = (x) => x.depth || (x.value1 !== undefined ? 2 : 1);
+function bestKey() { return `${M.keyOf(moverView())}|${G.pos.op.join(",")}|${G.pos.opin}|${G.turn}|${G.dice}|${level()}`; }
 function renderBest() {
   if (G.mode !== "analysis") return;
   const list = $("bestList"), info = $("bestInfo");
   if (G.editing || G.over || !G.dice) { list.innerHTML = ""; info.textContent = G.editing ? "Finish editing to analyse." : G.over ? "" : "Set the dice to see the best moves."; return; }
   if (!G.paths.length) { list.innerHTML = ""; info.textContent = "No legal move with these dice."; return; }
-  const key = `${M.keyOf(moverView())}|${G.pos.op.join(",")}|${G.pos.opin}|${G.turn}|${G.dice}|${level()}`;
+  const key = bestKey();
   if (BEST.key !== key) {
     BEST = { key, list: null, busy: true };
     info.textContent = "Thinking…"; list.innerHTML = "";
     setTimeout(() => {
       if (BEST.key !== key) return;
+      // the position may have changed in the meantime (a move played, mode switched): start over
+      if (G.mode !== "analysis" || G.editing || G.over || !G.dice || bestKey() !== key) { BEST.key = null; return; }
       const view = moverView();
       BEST.list = rank(M.legalMoves(view, G.dice[0], G.dice[1])).slice(0, 8);
       BEST.busy = false;

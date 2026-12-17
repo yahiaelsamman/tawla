@@ -76,7 +76,14 @@ const fail = (m) => { console.error("FAIL:", m); process.exitCode = 1; };
   if (c2 !== c1 + 1) fail(`back/forward: ${c1} -> ${c2}`);
 
   // 5. edit a position: empty board, a pin, finish, check the best moves appear
+  // (on a phone-sized page, clicking points while editing must not scroll the page)
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#editBtn");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (const p of [3, 9, 15, 21]) await page.evaluate((p) => window.__mahbusa.onPoint(p), p);
+  const sy = await page.evaluate(() => window.scrollY);
+  if (sy !== 0) fail(`page scrolled to ${sy}px while editing`);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.click("#edClearBtn");
   const clickPoint = (p) => page.evaluate((p) => window.__mahbusa.onPoint(p), p);
   await page.check('input[name="brush"][value="op"]');
