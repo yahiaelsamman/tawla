@@ -2,114 +2,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mahbusa Tawla</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Naskh+Arabic:wght@600&display=swap">
 <style>
-/* Layout: a carved walnut tawla board with mother-of-pearl points as the hero; a slim
-   brass-ruled side panel (stacks under the board on phones) holds dice, score and the coach.
-   Single deliberate visual world (dark wood), so colours are fixed for both host themes. */
+/* The board is drawn after a real Egyptian tawla: inlaid woods, a bone-and-ebony mosaic strip on
+   the bar, turned wooden checkers. The panel is a plain game-tool sidebar that follows the
+   system's light or dark setting. */
 :root {
-  color-scheme: dark;
-  --ground: #1b120c;      /* ahwa table, behind everything */
-  --walnut: #5b3418;      /* board frame */
-  --walnut-deep: #3a200f; /* frame shadow, bar */
-  --field: #7a4a25;       /* playing field wood */
-  --pearl: #e9e0cc;       /* mother-of-pearl points, ivory checkers */
-  --ebony: #24150d;       /* dark points, ebony checkers */
-  --brass: #c9a25a;       /* accent: rims, highlights, controls */
-  --ink: #efe4cc;         /* text */
-  --muted: #b39f80;       /* secondary text */
-  --good: #8fbf7a; --warn: #e2b04a; --bad: #e07a5f;
-  --display: "Reem Kufi", "Trebuchet MS", sans-serif;
-  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #141414);
+  --panel: light-dark(#f3f3f1, #1f1f1f);
+  --ink: light-dark(#1b1b1b, #ececec);
+  --muted: light-dark(#5e5e5e, #a9a9a9);
+  --line: light-dark(#d6d6d2, #3a3a3a);
+  --wood: #6a4428;        /* the board's walnut: buttons and selection */
+  --wood-ink: #ffffff;
+  --good: light-dark(#2e7031, #7fc483);
+  --warn: light-dark(#8a5f00, #e2b24c);
+  --bad: light-dark(#b3261e, #f0857b);
+  --font: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --arabic: "Noto Naskh Arabic", "Geeza Pro", serif;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 [hidden] { display: none !important; }
+* { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
-  background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45;
+  margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); font-variant-numeric: tabular-nums;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 14px 24px;
+  padding-block: 14px 24px; overflow-x: clip;
 }
-.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
 @media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
-header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 3.2vw, 2.3rem); margin: 0; letter-spacing: .02em; color: var(--brass); }
-h1 .ar { font-size: .9em; margin-inline-start: .35em; color: var(--ink); }
+header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 1.6rem; font-weight: 700; margin: 0; }
+h1 .ar { font-family: var(--arabic); font-weight: 600; margin-inline-start: .3em; }
 header p { margin: 0; color: var(--muted); font-size: .95rem; }
-.board-box { min-width: 0; }
-svg#board { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.55); touch-action: manipulation; }
-.panel { display: grid; gap: 14px; min-width: 0; }
-.card { border-top: 1px solid rgba(201,162,90,.45); padding-top: 12px; display: grid; gap: 8px; }
-.label { font-family: var(--display); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--brass); }
-.score { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
-.score b { font-family: var(--display); font-size: 1.9rem; font-weight: 500; }
+.board-box { min-width: 0; position: relative; }
+svg#board { width: 100%; height: auto; display: block; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.25); touch-action: manipulation; }
+.panel { display: grid; gap: 18px; min-width: 0; background: var(--panel); border-radius: 6px; padding: 14px 16px 16px; }
+.card { display: grid; gap: 8px; }
+.label { font-weight: 600; font-size: .95rem; }
+.score { display: flex; justify-content: space-between; align-items: baseline; }
+.score b { font-size: 1.7rem; font-weight: 700; }
 .score .side { display: grid; }
-.score .side small { color: var(--muted); }
-.dice-row { display: flex; align-items: center; gap: 12px; min-height: 58px; }
-.die { width: 52px; height: 52px; border-radius: 10px; background: var(--pearl); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.4); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 7px; }
+.score .side small { color: var(--muted); font-size: .85rem; }
+.dice-row { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.die { width: 46px; height: 46px; border-radius: 7px; background: #fbfbf8; border: 1px solid #b9b9b3; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; }
 .die.used { opacity: .35; }
-.die.bot { background: #2b1a10; box-shadow: inset 0 0 0 2px var(--brass), 0 4px 10px rgba(0,0,0,.4); }
-.pip { width: 9px; height: 9px; border-radius: 50%; background: var(--ebony); place-self: center; visibility: hidden; }
-.die.bot .pip { background: var(--brass); }
+.die.bot { background: #1d1d1d; border-color: #000; }
+.pip { width: 8px; height: 8px; border-radius: 50%; background: #1d1d1d; place-self: center; visibility: hidden; }
+.die.bot .pip { background: #f2f2ee; }
 .pip.on { visibility: visible; }
-.call { font-family: var(--display); font-size: 1.25rem; color: var(--brass); }
-#status { min-height: 2.9em; }
+.call { font-weight: 600; color: var(--muted); }
+#status { min-height: 3em; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-button {
-  font: 600 .95rem var(--body); color: var(--ground); background: var(--brass); border: 0; border-radius: 6px; padding: 9px 14px; cursor: pointer;
-}
-button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(201,162,90,.6); }
-button:disabled { opacity: .35; cursor: default; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
-.meter { height: 12px; border-radius: 6px; overflow: hidden; display: flex; background: var(--walnut-deep); }
+button { font: 600 .95rem var(--font); color: var(--wood-ink); background: var(--wood); border: 1px solid var(--wood); border-radius: 4px; padding: 8px 13px; cursor: pointer; min-height: 40px; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:disabled { background: transparent; color: var(--muted); border-color: var(--line); opacity: .7; cursor: default; filter: none; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--wood); outline-offset: 2px; }
+.meter { height: 10px; border-radius: 3px; overflow: hidden; display: flex; background: var(--line); }
 .meter span { display: block; height: 100%; }
-.meter .w2 { background: #f3e9d2; } .meter .w1 { background: #b9a37e; } .meter .l1 { background: #6b4a33; } .meter .l2 { background: #3a2415; }
-.meter-legend { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter .w2 { background: var(--good); } .meter .w1 { background: color-mix(in srgb, var(--good) 45%, var(--panel)); } .meter .l1 { background: color-mix(in srgb, var(--bad) 30%, var(--panel)); } .meter .l2 { background: var(--bad); }
+.meter-legend { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--muted); }
 .coach { font-size: .95rem; }
-.chip { display: inline-block; font: 700 .78rem var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; color: var(--ground); margin-inline-end: 6px; }
-.chip.best, .chip.good { background: var(--good); } .chip.inacc { background: var(--warn); } .chip.mistake, .chip.blunder { background: var(--bad); }
-.mono { font-family: var(--mono); font-size: .9em; }
-ol#log { margin: 0; padding-inline-start: 1.4em; max-height: 190px; overflow-y: auto; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip { font-weight: 700; margin-inline-end: 6px; }
+.chip.best, .chip.good { color: var(--good); } .chip.inacc { color: var(--warn); } .chip.mistake, .chip.blunder { color: var(--bad); }
+.mono { font-weight: 600; }
+ol#log { margin: 0; padding-inline-start: 1.8em; max-height: 200px; overflow-y: auto; font-size: .9rem; color: var(--muted); }
 ol#log li.me { color: var(--ink); }
-ol#log { position: relative; }
-.opts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .92rem; }
-select { font: inherit; background: var(--walnut-deep); color: var(--ink); border: 1px solid rgba(201,162,90,.5); border-radius: 5px; padding: 3px 6px; }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: .92rem; }
+select { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; max-width: 100%; }
 details { font-size: .92rem; color: var(--muted); }
 details summary { cursor: pointer; color: var(--ink); }
 details ul { padding-inline-start: 1.1em; margin: 6px 0 0; display: grid; gap: 4px; }
 .banner { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.board-box { position: relative; }
-.banner div { background: rgba(27,18,12,.92); border: 1px solid var(--brass); border-radius: 10px; padding: 16px 22px; text-align: center; pointer-events: auto; max-width: 80%; }
-.banner h2 { font-family: var(--display); color: var(--brass); margin: 0 0 4px; font-size: 1.6rem; }
-.banner p { margin: 0 0 10px; }
-.tabs { display: flex; gap: 6px; }
-.tab { flex: 1; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(201,162,90,.6); }
-.tab.on { background: var(--brass); color: var(--ground); box-shadow: none; }
+.banner > div { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 16px 20px; text-align: center; pointer-events: auto; max-width: 80%; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+.banner h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.banner p { margin: 0 0 12px; }
+.tabs { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.tab { flex: 1; background: transparent; color: var(--ink); border: 0; border-radius: 0; }
+.tab.on { background: var(--wood); color: var(--wood-ink); }
 .pad { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pad button { width: 38px; padding: 7px 0; font-family: var(--mono); }
-.pad .ghost { width: auto; padding: 7px 10px; font-family: var(--body); }
-.pad-sel { font-family: var(--mono); color: var(--brass); min-width: 3.2em; }
-ol.mvlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.pad button { width: 40px; padding: 8px 0; background: var(--bg); color: var(--ink); border-color: var(--line); font-size: 1rem; }
+.pad-sel { font-weight: 600; min-width: 3em; }
+ol.mvlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 ol.mvlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: .9rem; }
-ol.mvlist button { text-align: left; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(201,162,90,.35); padding: 4px 8px; font: 500 .88rem var(--mono); }
-ol.mvlist li:first-child button { box-shadow: inset 0 0 0 1px var(--brass); }
-ol.mvlist .eq { font-family: var(--mono); font-size: .85rem; }
-ol.mvlist .diff { font-family: var(--mono); font-size: .8rem; color: var(--muted); min-width: 4.2em; text-align: right; }
-ol#log li.cur { outline: 1px solid var(--brass); outline-offset: 1px; border-radius: 3px; }
+ol.mvlist button { text-align: left; background: var(--bg); color: var(--ink); border-color: var(--line); padding: 5px 8px; min-height: 34px; font-weight: 600; }
+ol.mvlist li:first-child button { border-color: var(--wood); }
+ol.mvlist .diff { font-size: .82rem; color: var(--muted); min-width: 4.2em; text-align: right; }
+ol#log li.cur { background: color-mix(in srgb, var(--wood) 18%, transparent); border-radius: 3px; }
 ol#log.nav li { cursor: pointer; }
-ol#log li .note { display: block; font-size: .82rem; color: var(--muted); }
-ol#log li .ok { color: var(--good); font-size: .82rem; }
+ol#log li .note { display: block; font-size: .85rem; color: var(--muted); }
+ol#log li .ok { color: var(--good); font-size: .85rem; }
 ol#log.nav { max-height: 320px; }
-.edit-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: .92rem; }
-.summary { font-size: .9rem; }
-textarea { width: 100%; min-height: 220px; box-sizing: border-box; font: 500 .85rem var(--mono); background: var(--walnut-deep); color: var(--ink); border: 1px solid rgba(201,162,90,.5); border-radius: 6px; padding: 8px; }
-.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; z-index: 5; }
-.sheet > div { background: var(--ground); border: 1px solid var(--brass); border-radius: 10px; padding: 16px; width: min(640px, 100%); display: grid; gap: 10px; }
+ol#log { position: relative; }
+.edit-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: .92rem; }
+.summary { font-size: .9rem; color: var(--muted); }
+textarea { width: 100%; min-height: 220px; font: .88rem/1.4 var(--font); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: grid; place-items: center; padding: 16px; z-index: 5; }
+.sheet > div { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 16px; width: min(640px, 100%); display: grid; gap: 10px; }
 @media (prefers-reduced-motion: no-preference) {
-  .die.roll { animation: tumble .35s ease-out; }
-  @keyframes tumble { from { transform: rotate(-25deg) scale(.8); } to { transform: none; } }
-  .flash { animation: flash 1.6s ease-out; }
-  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+  .die.roll { animation: tumble .25s ease-out; }
+  @keyframes tumble { from { transform: rotate(-20deg); } to { transform: none; } }
 }
 </style>
 
@@ -131,9 +127,9 @@ textarea { width: 100%; min-height: 220px; box-sizing: border-box; font: 500 .85
     </div>
     <div class="card" data-mode="play">
       <div class="score">
-        <div class="side"><small>You · ivory</small><b id="scoreMe">0</b></div>
+        <div class="side"><small>You (ivory)</small><b id="scoreMe">0</b></div>
         <div class="side" style="text-align:center"><small>first to</small><b id="target" style="font-size:1.2rem">3</b></div>
-        <div class="side" style="text-align:right"><small>Bot · ebony</small><b id="scoreBot">0</b></div>
+        <div class="side" style="text-align:right"><small>Bot (ebony)</small><b id="scoreBot">0</b></div>
       </div>
     </div>
     <div class="card">
@@ -294,39 +290,43 @@ function el(tag, attrs, parent) {
 }
 const svg = $("board");
 let dyn, hits;
+// Woods and inlays of the board (flat colours, as inlaid wood looks; no glossy gradients).
+const WOOD = { frame: "#5b3a22", frameDark: "#432a18", field: "#c8a36c", fieldLine: "#b8915a", pointDark: "#4a2e1a", pointLight: "#eee4cf",
+               bone: "#efe7d6", ebony: "#1f1a17", tray: "#3e2716", num: "#e8d9bd" };
 function drawStatic() {
   svg.innerHTML = "";
-  const defs = el("defs", {}, svg);
-  const wood = el("linearGradient", { id: "wood", x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-  el("stop", { offset: 0, "stop-color": "#6b3e1e" }, wood); el("stop", { offset: 1, "stop-color": "#4a2a13" }, wood);
-  const field = el("linearGradient", { id: "field", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-  el("stop", { offset: 0, "stop-color": "#83522b" }, field); el("stop", { offset: .5, "stop-color": "#734523" }, field); el("stop", { offset: 1, "stop-color": "#83522b" }, field);
-  const ivory = el("radialGradient", { id: "ivory", cx: .38, cy: .35, r: .75 }, defs);
-  el("stop", { offset: 0, "stop-color": "#fbf5e6" }, ivory); el("stop", { offset: 1, "stop-color": "#cdbb93" }, ivory);
-  const ebony = el("radialGradient", { id: "ebony", cx: .38, cy: .35, r: .75 }, defs);
-  el("stop", { offset: 0, "stop-color": "#4a2d1c" }, ebony); el("stop", { offset: 1, "stop-color": "#140b06" }, ebony);
-  const pearl = el("linearGradient", { id: "pearl", x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
-  el("stop", { offset: 0, "stop-color": "#e6dcc6" }, pearl); el("stop", { offset: .5, "stop-color": "#f6f0e2" }, pearl); el("stop", { offset: 1, "stop-color": "#d9ccb1" }, pearl);
-
-  el("rect", { x: 0, y: 0, width: 1000, height: 720, rx: 14, fill: "url(#wood)" }, svg);
-  el("rect", { x: 10, y: 10, width: 980, height: 700, rx: 10, fill: "none", stroke: "#c9a25a", "stroke-width": 1.5, opacity: .7 }, svg);
+  el("rect", { x: 0, y: 0, width: 1000, height: 720, rx: 8, fill: WOOD.frame }, svg);
+  // playing fields with a thin bone inlay line round each half
   for (const half of [0, 1]) {
     const x = X0 + half * (6 * W + BAR);
-    el("rect", { x, y: Y_TOP - 10, width: 6 * W, height: Y_BOT - Y_TOP + 20, fill: "url(#field)" }, svg);
+    el("rect", { x, y: Y_TOP - 10, width: 6 * W, height: Y_BOT - Y_TOP + 20, fill: WOOD.field }, svg);
+    for (let k = 1; k <= 3; k++) { // faint grain
+      const y = Y_TOP - 10 + k * (Y_BOT - Y_TOP + 20) / 4;
+      el("path", { d: `M${x} ${y} C${x + 120} ${y - 6}, ${x + 250} ${y + 7}, ${x + 6 * W} ${y - 2}`, stroke: WOOD.fieldLine, "stroke-width": 1, fill: "none", opacity: .45 }, svg);
+    }
+    el("rect", { x: x - 3, y: Y_TOP - 13, width: 6 * W + 6, height: Y_BOT - Y_TOP + 26, fill: "none", stroke: WOOD.bone, "stroke-width": 1.5, opacity: .8 }, svg);
   }
-  el("rect", { x: X0 + 6 * W, y: Y_TOP - 10, width: BAR, height: Y_BOT - Y_TOP + 20, fill: "#3a200f" }, svg);
-  const bx = X0 + 6 * W + BAR / 2, by = 360;
-  el("path", { d: `M${bx} ${by - 26} L${bx + 12} ${by} L${bx} ${by + 26} L${bx - 12} ${by} Z`, fill: "url(#pearl)", opacity: .85 }, svg);
-  el("rect", { x: TRAY_X, y: Y_TOP - 10, width: TRAY_W, height: Y_BOT - Y_TOP + 20, rx: 6, fill: "#3a200f" }, svg);
-  el("line", { x1: TRAY_X + 8, x2: TRAY_X + TRAY_W - 8, y1: 360, y2: 360, stroke: "#c9a25a", opacity: .5 }, svg);
+  // the bar: where the board folds; two hinges and a strip of bone-and-ebony mosaic between them
+  const bx = X0 + 6 * W, bw = BAR;
+  el("rect", { x: bx, y: Y_TOP - 10, width: bw, height: Y_BOT - Y_TOP + 20, fill: WOOD.frameDark }, svg);
+  const cx0 = bx + bw / 2, d = 9;
+  for (let y = 130; y <= 590; y += 2 * d) {
+    el("path", { d: `M${cx0} ${y - d} L${cx0 + d} ${y} L${cx0} ${y + d} L${cx0 - d} ${y} Z`, fill: ((y - 130) / (2 * d)) % 2 ? WOOD.ebony : WOOD.bone }, svg);
+  }
+  el("rect", { x: cx0 - 13, y: 112, width: 26, height: 496, fill: "none", stroke: WOOD.bone, "stroke-width": 1, opacity: .6 }, svg);
+  for (const y of [56, 640]) el("rect", { x: cx0 - 8, y, width: 16, height: 24, rx: 2, fill: "#9a8f80", stroke: "#5e564c" }, svg);
+  // tray for borne-off checkers
+  el("rect", { x: TRAY_X, y: Y_TOP - 10, width: TRAY_W, height: Y_BOT - Y_TOP + 20, rx: 3, fill: WOOD.tray }, svg);
+  el("line", { x1: TRAY_X, x2: TRAY_X + TRAY_W, y1: 360, y2: 360, stroke: WOOD.frame, "stroke-width": 3 }, svg);
+  // points: two inlaid woods, each with a thin edge
   for (let p = 1; p <= 24; p++) {
     const { cx, top } = pointGeom(p);
     const baseY = top ? Y_TOP - 10 : Y_BOT + 10, tipY = top ? Y_TOP + 270 : Y_BOT - 270;
     const dark = p % 2 === 0;
-    el("path", { d: `M${cx - W / 2 + 2} ${baseY} L${cx + W / 2 - 2} ${baseY} L${cx} ${tipY} Z`,
-                 fill: dark ? "#2a170c" : "url(#pearl)", opacity: dark ? .92 : .95 }, svg);
-    const t = el("text", { x: cx, y: top ? 22 : 708, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace",
-                           "font-size": 15, fill: "#d9c39a", opacity: .85 }, svg);
+    el("path", { d: `M${cx - W / 2 + 3} ${baseY} L${cx + W / 2 - 3} ${baseY} L${cx} ${tipY} Z`,
+                 fill: dark ? WOOD.pointDark : WOOD.pointLight, stroke: dark ? "#2e1c10" : "#cbbd9f", "stroke-width": 1 }, svg);
+    const t = el("text", { x: cx, y: top ? 21 : 710, "text-anchor": "middle", "font-family": "Noto Sans, system-ui, sans-serif",
+                           "font-size": 15, "font-weight": 600, fill: WOOD.num }, svg);
     t.textContent = p;
   }
   dyn = el("g", {}, svg);
@@ -344,10 +344,11 @@ function drawStatic() {
 }
 
 function checker(cx, cy, kind, parent, extra = {}) {
+  // a turned wooden checker: flat face, darker rim, one groove
   const g = el("g", {}, parent);
-  el("circle", Object.assign({ cx, cy, r: R, fill: kind === "me" ? "url(#ivory)" : "url(#ebony)",
-    stroke: kind === "me" ? "#9a8155" : "#c9a25a", "stroke-width": kind === "me" ? 1.5 : 2 }, extra), g);
-  el("circle", { cx, cy, r: R - 8, fill: "none", stroke: kind === "me" ? "#b8a47c" : "#6b4a2e", "stroke-width": 1.2 }, g);
+  const me = kind === "me";
+  el("circle", Object.assign({ cx, cy, r: R, fill: me ? WOOD.bone : WOOD.ebony, stroke: me ? "#9e9280" : "#000", "stroke-width": 1.5 }, extra), g);
+  el("circle", { cx, cy, r: R - 7, fill: "none", stroke: me ? "#c9bea9" : "#3a332e", "stroke-width": 1.5 }, g);
   return g;
 }
 function stackYs(n, top) {
@@ -377,37 +378,37 @@ function render() {
     seq.forEach((k, i) => {
       const kind = k.startsWith("me") ? "me" : "op";
       const g = checker(cx, ys[i], kind, dyn);
-      if (k.endsWith("pinned")) el("circle", { cx, cy: ys[i], r: R + 3, fill: "none", stroke: "#e07a5f", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, g);
+      if (k.endsWith("pinned")) el("circle", { cx, cy: ys[i], r: R + 3, fill: "none", stroke: "#c62828", "stroke-width": 3, "stroke-dasharray": "6 4" }, g);
     });
     if (seq.length > 5) {
-      const t = el("text", { x: cx, y: ys[seq.length - 1] + 5, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace", "font-size": 16, "font-weight": 600,
-                             fill: seq[seq.length - 1] === "op" ? "#e9d6ad" : "#3a2415" }, dyn);
+      const t = el("text", { x: cx, y: ys[seq.length - 1] + 5, "text-anchor": "middle", "font-family": "Noto Sans, system-ui, sans-serif", "font-size": 17, "font-weight": 700,
+                             fill: seq[seq.length - 1] === "op" ? "#efe7d6" : "#1f1a17" }, dyn);
       t.textContent = seq.length;
     }
     if (srcs.has(p)) {
       const lastY = ys[ys.length - 1];
-      el("circle", { cx, cy: lastY, r: R + 4, fill: "none", stroke: sel === p ? "#f6f0e2" : "#c9a25a", "stroke-width": sel === p ? 4 : 2.5 }, dyn);
+      el("circle", { cx, cy: lastY, r: R + 3, fill: "none", stroke: sel === p ? "#1f6fd1" : "#3d8b40", "stroke-width": sel === p ? 4 : 2.5 }, dyn);
     }
     if (dests.has(p)) {
       const ty = top ? Y_TOP + R + Math.min(seq.length, 5) * 2 * R : Y_BOT - R - Math.min(seq.length, 5) * 2 * R;
-      el("circle", { cx, cy: Math.max(Y_TOP + R, Math.min(Y_BOT - R, ty)), r: R - 4, fill: "#c9a25a", opacity: .55, "pointer-events": "none" }, dyn);
+      el("circle", { cx, cy: Math.max(Y_TOP + R, Math.min(Y_BOT - R, ty)), r: 11, fill: "#2e7d32", opacity: .75, "pointer-events": "none" }, dyn);
     }
     if (G.lastMove && (G.lastMove.from.includes(p) || G.lastMove.to.includes(p))) {
       const baseY = top ? Y_TOP - 10 : Y_BOT + 10;
-      el("rect", { x: cx - W / 2 + 4, y: top ? baseY : baseY - 6, width: W - 8, height: 6, rx: 3, fill: G.lastMove.to.includes(p) ? "#c9a25a" : "#8a6a3a" }, dyn);
+      el("path", { d: `M${cx - W / 2 + 3} ${baseY} L${cx + W / 2 - 3} ${baseY} L${cx} ${top ? Y_TOP + 270 : Y_BOT - 270} Z`, fill: "#d8c94a", opacity: G.lastMove.to.includes(p) ? .45 : .25, "pointer-events": "none" }, dyn);
     }
   }
   for (const [n, top, kind] of [[s.op[0], true, "op"], [s.me[0], false, "me"]]) {
     for (let i = 0; i < n; i++) {
       const y = top ? Y_TOP + 4 + i * 18 : Y_BOT - 16 - i * 18;
-      el("rect", { x: TRAY_X + 14, y, width: TRAY_W - 28, height: 13, rx: 4, fill: kind === "me" ? "url(#ivory)" : "url(#ebony)", stroke: kind === "me" ? "#9a8155" : "#c9a25a" }, dyn);
+      el("rect", { x: TRAY_X + 14, y, width: TRAY_W - 28, height: 13, rx: 3, fill: kind === "me" ? WOOD.bone : WOOD.ebony, stroke: kind === "me" ? "#9e9280" : "#000" }, dyn);
     }
   }
   if (dests.has(0)) {
     const top = G.turn === 1;
-    el("rect", { x: TRAY_X + 4, y: top ? Y_TOP - 4 : 366, width: TRAY_W - 8, height: 318, rx: 6, fill: "#c9a25a", opacity: .25, "pointer-events": "none" }, dyn);
+    el("rect", { x: TRAY_X + 4, y: top ? Y_TOP - 4 : 366, width: TRAY_W - 8, height: 318, rx: 3, fill: "#2e7d32", opacity: .35, "pointer-events": "none" }, dyn);
   }
-  if (G.editing) el("rect", { x: 3, y: 3, width: 994, height: 714, rx: 14, fill: "none", stroke: "#e2b04a", "stroke-width": 5, "stroke-dasharray": "14 8", "pointer-events": "none" }, dyn);
+  if (G.editing) el("rect", { x: 3, y: 3, width: 994, height: 714, rx: 7, fill: "none", stroke: "#1f6fd1", "stroke-width": 5, "stroke-dasharray": "14 8", "pointer-events": "none" }, dyn);
   renderPanel();
 }
 
