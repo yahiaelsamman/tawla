@@ -1,0 +1,1 @@
+252 games  rule3:blocks:nets/td-best.net vs ply3:nets/td-best.net: win 28.6% ±5.6  ppg -0.687 ±0.171  doubles 10.3%/36.1%  mother-pin 6.3%  avg turns 91.6

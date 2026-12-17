@@ -75,6 +75,19 @@ The playouts behind guide §5–§7 (pin value by point, the lone mother, pin st
 
 Every finding keeps its size and direction. A lone mother costs a little more against the stronger bot, which matches the 2-ply rule test.
 
+## The expensive rules at 3-ply
+
+The four expensive rules of thumb, with both sides at 3-ply (1,000 games each in four seeded chunks of 250; `rules_3ply/`, combined by `scripts/summarize_rules_3ply.py` into `rules_3ply_summary.txt`):
+
+| Rule | 1-ply | 2-ply | 3-ply |
+|---|---|---|---|
+| Never leave a blot 6+ rolls can pin | −0.34 | −0.39 | −0.36 ± 0.09 |
+| While pinned, don't bring checkers home | −0.32 | −0.32 | −0.30 ± 0.10 |
+| Never add to your 1–2 points before the bear-off | −0.29 | −0.27 | −0.29 ± 0.09 |
+| Maximise points made | −0.85 | −0.88 | −0.90 ± 0.08 |
+
+The costs don't move with depth. These conclusions of guide §12 hold whether the players look one, two or three rolls ahead.
+
 ## Teaching the look-ahead to the network (distillation): no gain
 
 We generated about 600,000 positions from self-play (half of them positions after alternative moves, so the net also sees the positions it has to compare), labelled each with its 2-ply value, and trained the net toward those labels (`mahbusa-rs gen2`, `mahbusa-rs fit`).
