@@ -88,6 +88,8 @@ The four expensive rules of thumb, with both sides at 3-ply (1,000 games each in
 
 The costs don't move with depth. These conclusions of guide §12 hold whether the players look one, two or three rolls ahead.
 
+**Self-play statistics with the 3-ply bot** (`selfplay_stats_3ply.txt`, 500 games, so only a rough check): pins on the 3-, 4- and 5-point win 84%, 68% and 60% (1-ply: 81%, 69%, 63%), the worst blot left per turn is 2.5 / 3.3 / 5.5 / 6.5 / 2.1 rolls in turns 1–5 / 6–10 / 11–15 / 16–20 / 21+ (1-ply: 2.5 / 3.4 / 5.3 / 6.7 / 2.0), and the start is emptied by turn 13. The pin on the 2-point came up only 22 times, too few to compare.
+
 ## Teaching the look-ahead to the network (distillation): no gain
 
 We generated about 600,000 positions from self-play (half of them positions after alternative moves, so the net also sees the positions it has to compare), labelled each with its 2-ply value, and trained the net toward those labels (`mahbusa-rs gen2`, `mahbusa-rs fit`).
