@@ -1,0 +1,1 @@
+252 games  rule3:nobury2:nets/td-best.net vs ply3:nets/td-best.net: win 38.5% ±6.0  ppg -0.313 ±0.181  doubles 16.7%/25.0%  mother-pin 4.0%  avg turns 93.1
